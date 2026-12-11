@@ -81,7 +81,8 @@ const WHY_NOT_QUESTION_REGEX = /(ทำไมไม่|ทำไมถึงไ�
 
 const UNIT_STAGE_VIDEOS: Record<string, { step1?: string; step2?: string; step3?: string }> = {
   '1.2': {
-    step1: '/videos/unit1_2_step1.mp4'
+    step1: '/videos/unit1_2_step1.mp4',
+    step2: '/videos/unit1_2_step2.mp4'
   }
 };
 
