@@ -24,7 +24,6 @@ import {
   ChevronLeft,
   ChevronDown,
   ChevronUp,
-  Bell,
   MessageSquare,
   Printer,
   Send,
@@ -567,10 +566,6 @@ export const Unit1_1Interactive: React.FC<Props> = ({
                 สถานการณ์ฝึก: {SCENARIO_D_PRACTICE.shortLine}
               </h3>
             </div>
-            <VoiceNarratorButton
-              text={`แจ้งเตือนด่วนจากสำนักงานเขตพื้นที่การศึกษา ${SCENARIO_D_PRACTICE.fullCard}`}
-              label="ฟังเสียงสถานการณ์"
-            />
           </div>
 
           {/* 🎬 คลิปวิดีโอเปิดสถานการณ์หน่วย 1.1 ขั้นที่ 1 (มีเสียงบรรยาย) */}
@@ -592,30 +587,6 @@ export const Unit1_1Interactive: React.FC<Props> = ({
               <source src="/videos/unit1_1_step1.mp4" type="video/mp4" />
               เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
             </video>
-          </div>
-
-          {/* Notification Mockup */}
-          <div className="bg-slate-900 text-white rounded-3xl p-5 border border-slate-800 shadow-md space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
-                  <Bell className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-[11px] font-bold text-amber-300">แจ้งเตือนด่วนจาก สพป.</div>
-                  <div className="text-sm font-extrabold text-white">เรื่อง : {SCENARIO_D_PRACTICE.shortLine}</div>
-                </div>
-              </div>
-              <div className="bg-rose-500/20 border border-rose-400/40 rounded-xl px-3 py-1.5 text-xs font-black text-rose-200 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-rose-400" /> 13.00 น. → เส้นตาย 18.00 น.
-              </div>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-100 leading-relaxed bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700">
-              {SCENARIO_D_PRACTICE.fullCard}
-            </p>
-            <div className="text-xs text-slate-300">
-              <strong>บริบท:</strong> โรงเรียนมี 60 ครัวเรือน (มี LINE 46 ครัวเรือน / ไม่มี LINE 12 ครัวเรือน)
-            </div>
           </div>
 
           {/* Branching Questions */}
