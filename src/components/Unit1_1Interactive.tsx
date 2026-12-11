@@ -5,7 +5,6 @@ import {
   SAMPLE_SCHOOL_CONTEXT,
   SCHOOL_CHANNELS_TABLE,
   SCENARIO_D_PRACTICE,
-  STEP3_HOTSPOTS_D,
   STEP3_FLAWED_PLAN_D,
   STEP4_SCENARIOS_ABC,
   STEP1_BRANCHING_DATA,
@@ -290,7 +289,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
       num: 3,
       shortLabel: 'ดูตัวอย่าง',
       time: '4 น.',
-      isDone: state.openedHotspots.length === 4 && (state.selectedFlawIds.length >= 2 || state.showFlawSolution)
+      isDone: state.selectedFlawIds.length >= 2 || state.showFlawSolution
     },
     {
       id: 'step4',
@@ -998,7 +997,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
             <div>
               <span className="text-xs font-extrabold text-teal-700">ขั้นที่ 3 จาก 5 • ดูตัวอย่าง (4 นาที)</span>
               <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
-                แผนตัวอย่างเรื่อง D & ฝึกหาจุดบกพร่อง
+                ดูตัวอย่างแผนสื่อสารที่ดี & ฝึกหาจุดบกพร่อง
               </h3>
             </div>
             <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
@@ -1009,7 +1008,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
                   step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                🔍 1. แผนตัวอย่างดี ({state.openedHotspots.length}/4)
+                🎬 1. ดูคลิปตัวอย่าง
               </button>
               <button
                 type="button"
@@ -1024,42 +1023,25 @@ export const Unit1_1Interactive: React.FC<Props> = ({
           </div>
 
           {step3Tab === 'example' && (
-            <div className="space-y-3 animate-fade-in">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {STEP3_HOTSPOTS_D.map((hs, i) => {
-                  const isOpened = state.openedHotspots.includes(hs.id);
-                  return (
-                    <button
-                      key={hs.id}
-                      type="button"
-                      onClick={() => {
-                        if (!isOpened) {
-                          updateState({ openedHotspots: [...state.openedHotspots, hs.id] });
-                        }
-                      }}
-                      className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${
-                        isOpened ? 'bg-emerald-50/50 border-emerald-300' : 'bg-slate-50 border-slate-200 hover:border-teal-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-lg">
-                          ช่อง {i + 1}: {hs.field}
-                        </span>
-                        <span className="text-[11px] font-bold text-slate-500">
-                          {isOpened ? '✓ อ่านแล้ว' : 'แตะดูจุดเด่น'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-900 font-semibold whitespace-pre-line bg-white p-2.5 rounded-xl border border-slate-200/80">
-                        {hs.exampleText}
-                      </p>
-                      {isOpened && (
-                        <div className="text-xs font-semibold text-emerald-800">
-                          💡 {hs.hotspotExplanation}
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
+            <div className="space-y-4 animate-fade-in">
+              <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+                <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-teal-300">
+                    🎬 คลิปดูตัวอย่างแผนสื่อสารที่ดี หน่วย 1.1 (มีเสียงบรรยาย)
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    กดปุ่มเล่นเพื่อรับชม
+                  </span>
+                </div>
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full max-h-[480px] bg-black block"
+                >
+                  <source src="/videos/unit1_1_step3.mp4" type="video/mp4" />
+                  เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+                </video>
               </div>
 
               <div className="flex justify-end pt-2">
