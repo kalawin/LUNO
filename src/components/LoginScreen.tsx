@@ -44,6 +44,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
 
     SoundService.playSuccess();
 
+    // รีเซ็ตประวัติการเรียน/ข้อสอบเก่าทั้งหมดทุกครั้งที่มีการลงทะเบียนล็อกอินใหม่
+    ApiService.clearLearnerData();
     ApiService.saveLocalProfile(newProfile);
     const initialProg = ApiService.getLocalProgress();
     await ApiService.syncProgressToCloud(initialProg);

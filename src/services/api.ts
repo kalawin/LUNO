@@ -337,8 +337,30 @@ export class ApiService {
     return this.sendJsonp({ action, data });
   }
 
+  // ล้างข้อมูลความก้าวหน้า แบบวัด และร่างชิ้นงานของผู้เรียนทั้งหมด (คงค่า GAS URL และลิงก์วิดีโอไว้)
+  static clearLearnerData(): void {
+    localStorage.removeItem(STORAGE_KEYS.USER_PROGRESS);
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (
+          key &&
+          (key.startsWith('luno_unit_') ||
+            key.startsWith('luno_unit1_1_') ||
+            key.startsWith('luno_module_'))
+        ) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   static clearSession(): void {
     localStorage.removeItem(STORAGE_KEYS.USER_PROFILE);
-    localStorage.removeItem(STORAGE_KEYS.USER_PROGRESS);
+    this.clearLearnerData();
   }
 }

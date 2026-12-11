@@ -118,8 +118,6 @@ interface PersistedUnit1_1State {
   confidenceAfter: number;
 }
 
-const STORAGE_KEY = 'luno_unit1_1_interactive_v3';
-
 export const Unit1_1Interactive: React.FC<Props> = ({
   profile,
   existingSubmission,
@@ -129,10 +127,12 @@ export const Unit1_1Interactive: React.FC<Props> = ({
   onBackToDashboard
 }) => {
   const unit = UNITS_DATA['1.1'];
+  const userKey = profile?.id || profile?.name || 'guest';
+  const storageKey = `luno_unit_1.1_interactive_v3_${userKey}`;
 
   const [state, setState] = useState<PersistedUnit1_1State>(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('luno_unit1_1_interactive_v2');
+      const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         const validStages: StageId[] = ['step1', 'step2', 'step3', 'step4', 'step5'];
@@ -198,11 +198,11 @@ export const Unit1_1Interactive: React.FC<Props> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch (e) {
       console.error('Failed to auto-save Unit 1.1 state:', e);
     }
-  }, [state]);
+  }, [state, storageKey]);
 
   const updateState = (patch: Partial<PersistedUnit1_1State>) => {
     setState(prev => ({ ...prev, ...patch }));

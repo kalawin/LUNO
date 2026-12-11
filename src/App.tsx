@@ -32,24 +32,33 @@ export function App() {
     }
   }, [profile]);
 
-  // เข้าสู่ระบบ
+  // เข้าสู่ระบบ (รีเซ็ตความก้าวหน้าและประวัติเก่าให้เริ่มใหม่ 0% เสมอ)
   const handleLogin = (newProfile: UserProfile) => {
+    ApiService.clearLearnerData();
     ApiService.saveLocalProfile(newProfile);
     setProfile(newProfile);
 
-    const prog = ApiService.getLocalProgress();
-    setProgress(prog);
+    const freshProg: UserProgress = {
+      currentStep: 'level-1',
+      completedSteps: [],
+      completedUnits: [],
+      unitSubmissions: {},
+      lastUpdated: new Date().toISOString()
+    };
+    setProgress(freshProg);
     setActiveView('flow');
   };
 
   // ออกจากระบบ
   const handleLogout = () => {
-    if (confirm('ท่านต้องการออกจากระบบใช่หรือไม่? ข้อมูลผลงานของท่านถูกบันทึกไว้อย่างปลอดภัย')) {
+    if (confirm('ท่านต้องการออกจากระบบใช่หรือไม่? ข้อมูลการเรียนในเครื่องจะถูกรีเซ็ตสำหรับผู้ใช้งานคนถัดไป')) {
       ApiService.clearSession();
       setProfile(null);
       setProgress({
         currentStep: 'level-1',
         completedSteps: [],
+        completedUnits: [],
+        unitSubmissions: {},
         lastUpdated: new Date().toISOString()
       });
       setIsMobileLeftOpen(false);
@@ -65,6 +74,8 @@ export function App() {
       const initialProgress: UserProgress = {
         currentStep: 'level-1',
         completedSteps: [],
+        completedUnits: [],
+        unitSubmissions: {},
         lastUpdated: new Date().toISOString()
       };
       setProgress(initialProgress);
@@ -238,6 +249,7 @@ export function App() {
       case 'level-1':
         return (
           <Level1Interactive
+            key={profile.id}
             onPassLevel={handleLevel1Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -246,6 +258,7 @@ export function App() {
       case 'level-2':
         return (
           <Level2Interactive
+            key={profile.id}
             onPassLevel={handleLevel2Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -254,6 +267,7 @@ export function App() {
       case 'level-3':
         return (
           <Level3Interactive
+            key={profile.id}
             onPassLevel={handleLevel3Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -262,6 +276,7 @@ export function App() {
       case 'level-4':
         return (
           <Level4Interactive
+            key={profile.id}
             onPassLevel={handleLevel4Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
