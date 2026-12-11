@@ -87,7 +87,8 @@ const UNIT_STAGE_VIDEOS: Record<string, { step1?: string; step2?: string; step3?
   },
   '1.3': {
     step1: '/videos/unit1_3_step1.mp4',
-    step2: '/videos/unit1_3_step2.mp4'
+    step2: '/videos/unit1_3_step2.mp4',
+    step3: '/videos/unit1_3_step3.mp4'
   }
 };
 
