@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </button>
 
-          {/* แบบวัดก่อน–หลังเรียนประจำหน่วย (SJT คู่ขนาน ก/ข แยกในแต่ละหน่วย) */}
+          {/* แบบวัดก่อน–หลังเรียนประจำโมดูล (SJT 6 ข้อปรนัย × 4 โมดูล) */}
           <button
             type="button"
             onClick={() => {
@@ -139,10 +139,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <div className="flex items-center gap-3">
               <BarChart2 className="w-5 h-5 shrink-0" />
-              <span>แบบวัดประจำหน่วย</span>
+              <span>แบบวัดประจำโมดูล</span>
             </div>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
-              ก/ข แยกหน่วย
+              6 ข้อ × 4
             </span>
           </button>
 

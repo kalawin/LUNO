@@ -7,17 +7,24 @@ import {
   FileText,
   Send,
   RotateCcw,
-  Award,
   Eye,
   MessageSquare,
   CheckSquare,
   Square,
   ShieldAlert,
-  Trophy
+  Trophy,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Printer,
+  KeyRound
 } from 'lucide-react';
-import type { UnitBlueprintConfig, SJTQuestion } from '../data/unit1_2_to_1_3Data';
+import type { UnitBlueprintConfig } from '../data/unit1_2_to_1_3Data';
 import type { UserProfile, UnitSubmission } from '../types';
 import { UNITS_DATA } from '../data/modulesData';
+import { MODULE_SJT_TESTS, loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
 import { EvaluatorEngine, type UnitEvaluationResult } from '../utils/evaluatorEngine';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import {
@@ -35,25 +42,13 @@ interface UnifiedUnitInteractiveProps {
   allSubmissions?: Record<string, UnitSubmission>;
   onSubmitUnit: (sub: UnitSubmission) => void;
   onNextUnit?: () => void;
+  nextUnitLabel?: string;
   onBackToDashboard?: () => void;
 }
 
-type StageKey = 'pretest' | 'step1' | 'step2' | 'step3' | 'step4' | 'step5' | 'posttest';
+type StageKey = 'step1' | 'step2' | 'step3' | 'step4' | 'step5';
 
 interface PersistedUnitState {
-  assignedPreForm: 'A' | 'B';
-  pretestSubmitted: boolean;
-  pretestMcqAnswers: Record<number, string>;
-  pretestWrittenAnswer: string;
-  pretestScore: number;
-  pretestObjScores: Record<number, number>;
-
-  posttestSubmitted: boolean;
-  posttestMcqAnswers: Record<number, string>;
-  posttestWrittenAnswer: string;
-  posttestScore: number;
-  posttestObjScores: Record<number, number>;
-
   step1ChoiceId: string;
   step1SurveyAnswers: Record<string, string>;
   preConfidence: number;
@@ -84,54 +79,6 @@ const PERSON_TITLE_REGEX = /(?:^|[\s,(])(นาย|นาง|นางสาว|
 const BROAD_VISION_WORDS_REGEX = /(เป็นเลิศ|ก้าวไกล|ชั้นนำ|สู่สากล|มาตรฐานสากล)/;
 const WHY_NOT_QUESTION_REGEX = /(ทำไมไม่|ทำไมถึงไม่|ทำไมครูไม่)/;
 
-function hashFormAssignment(email: string, unitId: string): 'A' | 'B' {
-  const str = `${email || 'guest'}_${unitId}`;
-  let sum = 0;
-  for (let i = 0; i < str.length; i++) {
-    sum = (sum * 31 + str.charCodeAt(i)) % 997;
-  }
-  return sum % 2 === 0 ? 'A' : 'B';
-}
-
-function scoreWrittenSJT(answer: string): number {
-  const cleaned = (answer || '').trim();
-  if (cleaned.length < 12) return 0;
-  let pts = 1;
-  if (cleaned.length >= 35) pts++;
-  if (
-    /[0-9๑-๙]+/.test(cleaned) ||
-    /(ภายใน|เวลา|วัน|สัปดาห์|เดือน|ส่วนตัว|ผู้รับผิดชอบ|ครู|นักเรียน|ตรวจสอบ|หลักฐาน|เกณฑ์)/.test(cleaned)
-  ) {
-    pts++;
-  }
-  return Math.min(3, pts);
-}
-
-function evaluateSJTForm(
-  questions: SJTQuestion[],
-  mcqAnswers: Record<number, string>,
-  writtenAnswer: string
-): { total: number; objScores: Record<number, number>; objMax: Record<number, number> } {
-  let total = 0;
-  const objScores: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-  const objMax: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-
-  for (const q of questions) {
-    objMax[q.objectiveIndex] = (objMax[q.objectiveIndex] || 0) + q.maxScore;
-    if (q.type === 'mcq') {
-      const chosen = mcqAnswers[q.number];
-      const pt = chosen && chosen === q.correctLabel ? 1 : 0;
-      total += pt;
-      objScores[q.objectiveIndex] = (objScores[q.objectiveIndex] || 0) + pt;
-    } else {
-      const pt = scoreWrittenSJT(writtenAnswer);
-      total += pt;
-      objScores[q.objectiveIndex] = (objScores[q.objectiveIndex] || 0) + pt;
-    }
-  }
-  return { total, objScores, objMax };
-}
-
 export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   blueprint,
   profile,
@@ -139,6 +86,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   allSubmissions,
   onSubmitUnit,
   onNextUnit,
+  nextUnitLabel,
   onBackToDashboard
 }) => {
   const { unitId } = blueprint;
@@ -153,19 +101,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       if (raw) {
         const parsed = JSON.parse(raw);
         return {
-          assignedPreForm: parsed.assignedPreForm || hashFormAssignment(userEmail, unitId),
-          pretestSubmitted: !!parsed.pretestSubmitted,
-          pretestMcqAnswers: parsed.pretestMcqAnswers || {},
-          pretestWrittenAnswer: parsed.pretestWrittenAnswer || '',
-          pretestScore: typeof parsed.pretestScore === 'number' ? parsed.pretestScore : 0,
-          pretestObjScores: parsed.pretestObjScores || { 1: 0, 2: 0, 3: 0 },
-
-          posttestSubmitted: !!parsed.posttestSubmitted,
-          posttestMcqAnswers: parsed.posttestMcqAnswers || {},
-          posttestWrittenAnswer: parsed.posttestWrittenAnswer || '',
-          posttestScore: typeof parsed.posttestScore === 'number' ? parsed.posttestScore : 0,
-          posttestObjScores: parsed.posttestObjScores || { 1: 0, 2: 0, 3: 0 },
-
           step1ChoiceId: parsed.step1ChoiceId || '',
           step1SurveyAnswers: parsed.step1SurveyAnswers || {},
           preConfidence: parsed.preConfidence || 0,
@@ -202,35 +137,18 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
     }
 
     return {
-      assignedPreForm: hashFormAssignment(userEmail, unitId),
-      pretestSubmitted: false,
-      pretestMcqAnswers: {},
-      pretestWrittenAnswer: '',
-      pretestScore: 0,
-      pretestObjScores: { 1: 0, 2: 0, 3: 0 },
-
-      posttestSubmitted: false,
-      posttestMcqAnswers: {},
-      posttestWrittenAnswer: '',
-      posttestScore: 0,
-      posttestObjScores: { 1: 0, 2: 0, 3: 0 },
-
       step1ChoiceId: '',
       step1SurveyAnswers: {},
       preConfidence: 0,
-
       openedCards: [],
       sortingAnswers: {},
       sortingRetryCount: 0,
-
       tappedHotspots: [],
       selectedFlaws: [],
-
       formData: defaultFormData,
       draftSaved: !!savedArtifactData,
       injectedReply: (savedArtifactData?.['คำตอบเหตุการณ์แทรก'] as string) || '',
       roleChatReplies: {},
-
       selfRatings: {},
       manualChecks: {},
       firstSubmitted: !!existingSubmission,
@@ -243,27 +161,27 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   };
 
   const [state, setState] = useState<PersistedUnitState>(loadInitialState);
-  const [activeStage, setActiveStage] = useState<StageKey>(() => {
-    const init = loadInitialState();
-    if (!init.pretestSubmitted) return 'pretest';
-    if (init.firstSubmitted && !init.posttestSubmitted) return 'posttest';
-    return 'step1';
-  });
+  const [activeStage, setActiveStage] = useState<StageKey>('step1');
+  const [showUnitInfo, setShowUnitInfo] = useState(false);
+  const [showStep1FullText, setShowStep1FullText] = useState(false);
+  const [step2Tab, setStep2Tab] = useState<'video' | 'infographic' | 'practice'>('video');
+  const [step3Tab, setStep3Tab] = useState<'example' | 'flaw'>('example');
+  const [showModelAnswer, setShowModelAnswer] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  // Re-initialize when blueprint.unitId changes
   useEffect(() => {
-    const nextState = loadInitialState();
-    setState(nextState);
-    if (!nextState.pretestSubmitted) setActiveStage('pretest');
-    else if (nextState.firstSubmitted && !nextState.posttestSubmitted) setActiveStage('posttest');
-    else setActiveStage('step1');
+    setState(loadInitialState());
+    setActiveStage('step1');
+    setShowUnitInfo(false);
+    setShowStep1FullText(false);
+    setStep2Tab('video');
+    setStep3Tab('example');
+    setShowModelAnswer(false);
     setStatusBanner(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unitId, userEmail]);
 
-  // Persist to localStorage on every state update
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
@@ -272,11 +190,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
     }
   }, [state, storageKey]);
 
-  const preFormQuestions = state.assignedPreForm === 'A' ? blueprint.sjtFormA : blueprint.sjtFormB;
-  const postFormCode: 'A' | 'B' = state.assignedPreForm === 'A' ? 'B' : 'A';
-  const postFormQuestions = postFormCode === 'A' ? blueprint.sjtFormA : blueprint.sjtFormB;
-
-  // Cross-unit data lookups (for 4.1 referencing 2.2, and 4.2 referencing 4.1 + all 10 units)
   const crossUnit2_2Summary = useMemo(() => {
     if (unitId !== '4.1') return null;
     try {
@@ -301,7 +214,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
     }
   }, [unitId, userEmail]);
 
-  // Auto-checklist evaluations in Step 5
   const autoCheckResults = useMemo(() => {
     const allFieldsFilled = blueprint.step4.fields.every(
       f => (state.formData[f.key] || '').trim().length >= 4
@@ -322,7 +234,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
     });
   }, [blueprint.step4.fields, blueprint.step5.autoChecklistItems, state.formData]);
 
-  // Selected role sequence for Unit 1.2
   const activeRoleSequence = useMemo(() => {
     if (!blueprint.step4.roleChatSequences) return null;
     const chosenGroup = state.formData['กลุ่มที่เลือกพัฒนา'] || 'ผู้ปกครอง';
@@ -331,23 +242,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       blueprint.step4.roleChatSequences[0]
     );
   }, [blueprint.step4.roleChatSequences, state.formData]);
-
-  const handlePretestSubmit = () => {
-    const mcqAnsweredCount = Object.keys(state.pretestMcqAnswers).length;
-    if (mcqAnsweredCount < 6 || state.pretestWrittenAnswer.trim().length < 5) {
-      setStatusBanner('กรุณาตอบข้อปรนัยให้ครบทั้ง 6 ข้อ และพิมพ์คำตอบข้อ 7 ก่อนกดส่งแบบวัดก่อนเรียน');
-      return;
-    }
-    const res = evaluateSJTForm(preFormQuestions, state.pretestMcqAnswers, state.pretestWrittenAnswer);
-    setState(prev => ({
-      ...prev,
-      pretestSubmitted: true,
-      pretestScore: res.total,
-      pretestObjScores: res.objScores
-    }));
-    setStatusBanner(null);
-    setActiveStage('step1');
-  };
 
   const handleSaveStep4Draft = () => {
     const combinedReply = activeRoleSequence
@@ -362,7 +256,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       injectedReply: combinedReply,
       draftSaved: true
     }));
-    setStatusBanner('บันทึกร่างเรียบร้อยแล้ว! ระบบเปิดสถานการณ์จำลอง/เหตุการณ์แทรกด้านล่างให้ท่านดำเนินการต่อ');
+    setStatusBanner('บันทึกร่างแล้ว! เลื่อนลงด้านล่างเพื่อตอบเหตุการณ์แทรก/แชตจำลองต่อได้เลยครับ');
   };
 
   const handleFirstSubmitWork = () => {
@@ -379,8 +273,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       สะท้อนคิด_1: state.reflection1,
       สะท้อนคิด_2: state.reflection2,
       ความมั่นใจก่อนเรียน: state.preConfidence,
-      ความมั่นใจหลังเรียน: state.postConfidence,
-      คะแนนแบบวัดก่อนเรียน: `${state.pretestScore}/9 (ฉบับ ${state.assignedPreForm === 'A' ? 'ก' : 'ข'})`
+      ความมั่นใจหลังเรียน: state.postConfidence
     };
 
     const evalResult = EvaluatorEngine.evaluate(unitId, payload);
@@ -398,7 +291,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       reflectionNotes: [state.reflection1, state.reflection2].filter(Boolean).join('\n'),
       submittedAt: new Date().toISOString()
     });
-    setStatusBanner('ส่งงานฉบับแรกเรียบร้อยแล้ว! ระบบเปิดแนวคำตอบและจุดที่ต้องจับด้านล่างให้ท่านเปรียบเทียบ');
+    setStatusBanner('ส่งงานเรียบร้อยแล้ว! ระบบบันทึกคะแนนและเปิดแนวคำตอบให้เปรียบเทียบด้านล่างครับ');
   };
 
   const handleSaveRevisionForPdf = () => {
@@ -406,48 +299,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
     setPdfModalOpen(true);
   };
 
-  const handlePosttestSubmit = () => {
-    const mcqAnsweredCount = Object.keys(state.posttestMcqAnswers).length;
-    if (mcqAnsweredCount < 6 || state.posttestWrittenAnswer.trim().length < 5) {
-      setStatusBanner('กรุณาตอบข้อปรนัยให้ครบทั้ง 6 ข้อ และพิมพ์คำตอบข้อ 7 ก่อนกดส่งแบบวัดหลังเรียน');
-      return;
-    }
-    const res = evaluateSJTForm(postFormQuestions, state.posttestMcqAnswers, state.posttestWrittenAnswer);
-    setState(prev => ({
-      ...prev,
-      posttestSubmitted: true,
-      posttestScore: res.total,
-      posttestObjScores: res.objScores
-    }));
-    setStatusBanner(null);
-
-    const combinedReply = activeRoleSequence
-      ? [1, 2, 3]
-          .map(idx => `ข้อความที่ ${idx}: ${state.roleChatReplies[idx] || ''}`)
-          .join('\n')
-          .trim()
-      : state.injectedReply;
-    const payload: Record<string, any> = {
-      ...state.formData,
-      คำตอบเหตุการณ์แทรก: combinedReply,
-      สะท้อนคิด_1: state.reflection1,
-      สะท้อนคิด_2: state.reflection2,
-      คะแนนแบบวัดก่อนเรียน: `${state.pretestScore}/9 (ฉบับ ${state.assignedPreForm === 'A' ? 'ก' : 'ข'})`,
-      คะแนนแบบวัดหลังเรียน: `${res.total}/9 (ฉบับ ${postFormCode === 'A' ? 'ก' : 'ข'})`
-    };
-    const evalResult = state.firstEvaluation || EvaluatorEngine.evaluate(unitId, payload);
-
-    onSubmitUnit({
-      unitId,
-      formData: payload,
-      rubricScores: evalResult.scores,
-      totalScore: evalResult.totalScore,
-      reflectionNotes: [state.reflection1, state.reflection2].filter(Boolean).join('\n'),
-      submittedAt: new Date().toISOString()
-    });
-  };
-
-  // Course-wide 10-unit summary helper for Unit 4.2
   const courseWideSummaryRows = useMemo(() => {
     if (!blueprint.step5.isFinalCourseUnit) return [];
     const allUnitIds = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2'];
@@ -457,419 +308,166 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
         id === unitId
           ? state.firstEvaluation?.totalScore ?? existingSubmission?.totalScore
           : allSubmissions?.[id]?.totalScore;
-
-      let preScore: number | null = null;
-      let postScore: number | null = null;
-      try {
-        const keyV2 = `luno_unit_${id}_state_v2_${userEmail}`;
-        const keyV1 = `luno_unit1_1_state_v2_${userEmail}`;
-        const raw = localStorage.getItem(id === '1.1' ? keyV1 : keyV2) || localStorage.getItem(keyV2);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.pretestSubmitted) preScore = parsed.pretestScore;
-          if (parsed.posttestSubmitted) postScore = parsed.posttestScore;
-          if (typeof parsed.preScoreTotal === 'number') preScore = parsed.preScoreTotal;
-          if (typeof parsed.postScoreTotal === 'number') postScore = parsed.postScoreTotal;
-        }
-      } catch {
-        // ignore
-      }
-      if (id === unitId) {
-        if (state.pretestSubmitted) preScore = state.pretestScore;
-        if (state.posttestSubmitted) postScore = state.posttestScore;
-      }
-
       return {
         id,
         title: def?.title || `หน่วย ${id}`,
-        rubricScore: typeof evalScore === 'number' ? evalScore : null,
-        preScore,
-        postScore
+        rubricScore: typeof evalScore === 'number' ? evalScore : null
       };
     });
-  }, [
-    blueprint.step5.isFinalCourseUnit,
-    unitId,
-    state.firstEvaluation,
-    state.pretestSubmitted,
-    state.pretestScore,
-    state.posttestSubmitted,
-    state.posttestScore,
-    existingSubmission,
-    allSubmissions,
-    userEmail
-  ]);
+  }, [blueprint.step5.isFinalCourseUnit, unitId, state.firstEvaluation, existingSubmission, allSubmissions]);
 
-  const stages: { key: StageKey; label: string; time: string; done: boolean }[] = [
-    { key: 'pretest', label: 'ก่อนเริ่ม: แบบวัดก่อนเรียน', time: '8 น.', done: state.pretestSubmitted },
-    { key: 'step1', label: 'ขั้นที่ 1: เปิดสถานการณ์', time: blueprint.step1.timeText, done: !!state.step1ChoiceId && state.preConfidence > 0 },
+  const moduleSjtSummaryRows = useMemo(() => {
+    if (!blueprint.step5.isFinalCourseUnit) return [];
+    return ([1, 2, 3, 4] as ModuleNumber[]).map(m => {
+      const res = loadModuleSJTResult(userEmail, m);
+      return {
+        moduleNumber: m,
+        title: MODULE_SJT_TESTS[m].shortTitle,
+        preScore: res.preSubmitted ? res.preScore : null,
+        postScore: res.postSubmitted ? res.postScore : null
+      };
+    });
+  }, [blueprint.step5.isFinalCourseUnit, userEmail]);
+
+  const stages: { key: StageKey; num: number; label: string; time: string; done: boolean }[] = [
+    { key: 'step1', num: 1, label: 'เปิดสถานการณ์', time: blueprint.step1.timeText, done: !!state.step1ChoiceId && state.preConfidence > 0 },
     {
       key: 'step2',
-      label: 'ขั้นที่ 2: เรียนรู้เนื้อหาย่อย',
+      num: 2,
+      label: 'เรียนรู้',
       time: blueprint.step2.timeText,
-      done:
-        state.openedCards.length >= blueprint.step2.infographicCards.length &&
-        Object.keys(state.sortingAnswers).length >= blueprint.step2.sortingItems.length
+      done: Object.keys(state.sortingAnswers).length >= blueprint.step2.sortingItems.length
     },
     {
       key: 'step3',
-      label: 'ขั้นที่ 3: ดูตัวอย่าง',
+      num: 3,
+      label: 'ดูตัวอย่าง',
       time: blueprint.step3.timeText,
       done: state.tappedHotspots.length >= blueprint.step3.hotspots.length
     },
-    { key: 'step4', label: 'ขั้นที่ 4: ลงมือปฏิบัติ', time: blueprint.step4.timeText, done: state.draftSaved },
-    { key: 'step5', label: 'ขั้นที่ 5: ตรวจสอบ ส่งงาน สะท้อนคิด', time: blueprint.step5.timeText, done: state.firstSubmitted },
-    { key: 'posttest', label: 'หลังจบ: แบบวัดหลังเรียน', time: '8 น.', done: state.posttestSubmitted }
+    { key: 'step4', num: 4, label: 'ลงมือปฏิบัติ', time: blueprint.step4.timeText, done: state.draftSaved },
+    { key: 'step5', num: 5, label: 'ส่งงาน & สะท้อนคิด', time: blueprint.step5.timeText, done: state.firstSubmitted }
   ];
 
+  const currentRubricScore = state.firstEvaluation?.totalScore ?? existingSubmission?.totalScore;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Unit Header & Overview Card */}
-      <div
-        className="card"
-        style={{
-          padding: '22px',
-          background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
-          color: '#FFFFFF',
-          borderRadius: '18px'
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-          <div>
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '4px 10px',
-                borderRadius: '999px',
-                background: 'rgba(56, 189, 248, 0.2)',
-                color: '#38BDF8',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                marginBottom: '8px'
-              }}
-            >
-              คู่มือกิจกรรมประจำหน่วย • ระบบประเมินรูบริก 4 เกณฑ์ (10 คะแนน) + SJT คู่ขนาน ก/ข (9 คะแนน)
-            </span>
-            <h3 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 6px 0' }}>{blueprint.title}</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8', fontSize: '0.88rem' }}>
-              <Clock size={15} />
-              <span>เวลารวม: {blueprint.totalTimeText}</span>
+    <div className="space-y-4">
+      {/* Compact Light Unit Header + Collapsible Info Drawer + 5-Stage Stepper */}
+      <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
+                หน่วย {unitId}
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                <Clock className="w-3.5 h-3.5" /> ~{blueprint.activityTimeMinutes} นาที
+              </span>
+              {typeof currentRubricScore === 'number' && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> ชิ้นงาน {currentRubricScore}/10
+                </span>
+              )}
             </div>
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 truncate">
+              {blueprint.title}
+            </h3>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <div
-              style={{
-                padding: '8px 14px',
-                borderRadius: '12px',
-                background: 'rgba(255,255,255,0.08)',
-                fontSize: '0.8rem'
-              }}
-            >
-              <div style={{ color: '#94A3B8' }}>แบบวัดก่อนเรียน (ฉบับ {state.assignedPreForm === 'A' ? 'ก' : 'ข'})</div>
-              <div style={{ fontWeight: 800, color: state.pretestSubmitted ? '#38BDF8' : '#FBBF24' }}>
-                {state.pretestSubmitted ? `${state.pretestScore} / 9 คะแนน` : 'ยังไม่ได้ทำ'}
-              </div>
-            </div>
-            <div
-              style={{
-                padding: '8px 14px',
-                borderRadius: '12px',
-                background: 'rgba(255,255,255,0.08)',
-                fontSize: '0.8rem'
-              }}
-            >
-              <div style={{ color: '#94A3B8' }}>คะแนนชิ้นงาน (Rubric)</div>
-              <div style={{ fontWeight: 800, color: state.firstEvaluation ? '#34D399' : '#E2E8F0' }}>
-                {state.firstEvaluation ? `${state.firstEvaluation.totalScore} / 10 คะแนน` : 'รอส่งงานขั้นที่ 5'}
-              </div>
-            </div>
-            <div
-              style={{
-                padding: '8px 14px',
-                borderRadius: '12px',
-                background: 'rgba(255,255,255,0.08)',
-                fontSize: '0.8rem'
-              }}
-            >
-              <div style={{ color: '#94A3B8' }}>แบบวัดหลังเรียน (ฉบับ {postFormCode === 'A' ? 'ก' : 'ข'})</div>
-              <div style={{ fontWeight: 800, color: state.posttestSubmitted ? '#4ADE80' : '#E2E8F0' }}>
-                {state.posttestSubmitted ? `${state.posttestScore} / 9 คะแนน` : 'รอทำหลังจบหน่วย'}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            marginTop: '14px',
-            padding: '12px 14px',
-            borderRadius: '12px',
-            background: 'rgba(255,255,255,0.06)',
-            fontSize: '0.84rem',
-            lineHeight: 1.6,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '10px'
-          }}
-        >
-          <div>
-            <strong style={{ color: '#38BDF8' }}>จุดประสงค์การเรียนรู้:</strong>
-            <ul style={{ margin: '4px 0 0 18px', padding: 0 }}>
-              {blueprint.objectives.map((obj, idx) => (
-                <li key={idx}>{obj}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <div>
-              <strong style={{ color: '#FBBF24' }}>สิ่งที่ผู้เรียนจะได้:</strong> {blueprint.outcomesText}
-            </div>
-            <div style={{ marginTop: '4px' }}>
-              <strong style={{ color: '#A78BFA' }}>สิ่งที่ต้องเตรียม:</strong> {blueprint.preparationText}
-            </div>
-            <div style={{ marginTop: '4px', color: '#FDE68A' }}>
-              <ShieldAlert size={14} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'text-bottom' }} />
-              <strong>ข้อกำหนด PDPA:</strong> {blueprint.pdpaNoticeText}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 7-Stage Stepper Navigation */}
-      <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
-        {stages.map(st => {
-          const isCurrent = activeStage === st.key;
-          const isLocked = st.key !== 'pretest' && !state.pretestSubmitted;
-          return (
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             <button
-              key={st.key}
-              disabled={isLocked}
-              onClick={() => {
-                setStatusBanner(null);
-                setActiveStage(st.key);
-              }}
-              style={{
-                flex: '1 0 auto',
-                padding: '10px 12px',
-                borderRadius: '12px',
-                border: isCurrent ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                background: isCurrent ? '#EFF6FF' : st.done ? '#F0FDF4' : '#FFFFFF',
-                color: isLocked ? '#94A3B8' : isCurrent ? '#1D4ED8' : '#334155',
-                cursor: isLocked ? 'not-allowed' : 'pointer',
-                textAlign: 'left',
-                transition: 'all 0.15s'
-              }}
+              type="button"
+              onClick={() => setShowUnitInfo(prev => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer transition"
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{st.label}</span>
-                {st.done && <CheckCircle2 size={15} color="#16A34A" />}
-              </div>
-              <div style={{ fontSize: '0.73rem', color: '#64748B', marginTop: '2px' }}>{st.time}</div>
+              <Info className="w-3.5 h-3.5 text-sky-600" />
+              <span>รายละเอียดหน่วย</span>
+              {showUnitInfo ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
-          );
-        })}
+            {state.firstSubmitted && (
+              <button
+                type="button"
+                onClick={() => setPdfModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition"
+              >
+                <Printer className="w-3.5 h-3.5 text-emerald-400" /> PDF
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Collapsible Objectives & PDPA Details */}
+        {showUnitInfo && (
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700 leading-relaxed animate-fade-in">
+            <div>
+              <div className="font-extrabold text-slate-900 mb-1">🎯 จุดประสงค์การเรียนรู้</div>
+              <ul className="list-disc list-inside space-y-0.5">
+                {blueprint.objectives.map((obj, idx) => (
+                  <li key={idx}>{obj}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="space-y-1.5">
+              <div>
+                <strong className="text-slate-900">ชิ้นงานที่ได้:</strong> {blueprint.outcomesText}
+              </div>
+              <div>
+                <strong className="text-slate-900">สิ่งที่ควรเตรียม:</strong> {blueprint.preparationText}
+              </div>
+              <div className="text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2 flex items-start gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span><strong>PDPA:</strong> {blueprint.pdpaNoticeText}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Clean 5-Stage Stepper */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {stages.map(st => {
+            const isCurrent = activeStage === st.key;
+            return (
+              <button
+                key={st.key}
+                type="button"
+                onClick={() => {
+                  setStatusBanner(null);
+                  setActiveStage(st.key);
+                }}
+                className={`px-3 py-2.5 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 ${
+                  isCurrent
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                    : st.done
+                    ? 'bg-emerald-50/70 text-emerald-950 border-emerald-200 hover:bg-emerald-100/60'
+                    : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100'
+                }`}
+              >
+                <span
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
+                    isCurrent
+                      ? 'bg-teal-400 text-slate-950'
+                      : st.done
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {st.done && !isCurrent ? '✓' : st.num}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold truncate">{st.label}</div>
+                  <div className={`text-[10px] ${isCurrent ? 'text-slate-300' : 'text-slate-400'}`}>{st.time}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {statusBanner && (
-        <div
-          style={{
-            padding: '12px 16px',
-            borderRadius: '12px',
-            background: '#FEF3C7',
-            border: '1px solid #F59E0B',
-            color: '#92400E',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <Sparkles size={18} />
+        <div className="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold flex items-center gap-2">
+          <Sparkles className="w-4 h-4 shrink-0" />
           <span>{statusBanner}</span>
-        </div>
-      )}
-
-      {/* =====================================================================
-          STAGE 0: PRE-TEST (แบบวัดก่อนเรียน 8 นาที)
-         ===================================================================== */}
-      {activeStage === 'pretest' && (
-        <div className="card" style={{ padding: '24px' }}>
-          <div style={{ marginBottom: '16px', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
-                ก่อนเริ่ม: แบบวัดก่อนเรียน (ฉบับ {state.assignedPreForm === 'A' ? 'ก' : 'ข'}) — เวลา 8 นาที
-              </h4>
-              <span
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  background: '#EFF6FF',
-                  color: '#1D4ED8',
-                  fontSize: '0.8rem',
-                  fontWeight: 700
-                }}
-              >
-                {blueprint.sjtObjectiveWeightsText}
-              </span>
-            </div>
-            <p style={{ margin: '6px 0 0 0', fontSize: '0.88rem', color: '#475569' }}>
-              แบบวัดตัดสินใจในสถานการณ์ (SJT) 7 ข้อ (ข้อ 1–6 เลือกคำตอบ 4 ตัวเลือก ข้อละ 1 คะแนน • ข้อ 7 เขียนตอบสั้น 3 คะแนน รวม 9 คะแนน)
-              ระบบสุ่มสลับฉบับ ก/ข และยังไม่แสดงเฉลยในขั้นก่อนเรียน
-            </p>
-          </div>
-
-          {preFormQuestions.map((q, idx) => {
-            const showScenarioHeader =
-              idx === 0 || preFormQuestions[idx - 1].scenarioTitle !== q.scenarioTitle;
-            return (
-              <div key={q.number} style={{ marginBottom: '20px' }}>
-                {showScenarioHeader && (
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '12px',
-                      background: '#F8FAFC',
-                      borderLeft: '4px solid #2563EB',
-                      marginBottom: '12px'
-                    }}
-                  >
-                    <div style={{ fontWeight: 800, color: '#1E3A8A', fontSize: '0.95rem', marginBottom: '4px' }}>
-                      {q.scenarioTitle}
-                    </div>
-                    <div style={{ fontSize: '0.88rem', color: '#334155', whiteSpace: 'pre-line', lineHeight: 1.6 }}>
-                      {q.scenarioContext}
-                    </div>
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    padding: '16px',
-                    borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    background: '#FFFFFF'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
-                    <strong style={{ color: '#0F172A', fontSize: '0.94rem' }}>{q.questionText}</strong>
-                    <span style={{ fontSize: '0.76rem', color: '#64748B', whiteSpace: 'nowrap' }}>
-                      จุดประสงค์ที่ {q.objectiveIndex} ({q.maxScore} คะแนน)
-                    </span>
-                  </div>
-
-                  {q.type === 'mcq' && q.options ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {q.options.map(opt => {
-                        const selected = state.pretestMcqAnswers[q.number] === opt.label;
-                        return (
-                          <label
-                            key={opt.label}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              gap: '10px',
-                              padding: '10px 12px',
-                              borderRadius: '10px',
-                              border: selected ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                              background: selected ? '#EFF6FF' : '#FFFFFF',
-                              cursor: state.pretestSubmitted ? 'default' : 'pointer',
-                              fontSize: '0.88rem'
-                            }}
-                          >
-                            <input
-                              type="radio"
-                              name={`pre_q_${q.number}`}
-                              disabled={state.pretestSubmitted}
-                              checked={selected}
-                              onChange={() =>
-                                setState(prev => ({
-                                  ...prev,
-                                  pretestMcqAnswers: { ...prev.pretestMcqAnswers, [q.number]: opt.label }
-                                }))
-                              }
-                              style={{ marginTop: '3px' }}
-                            />
-                            <span>
-                              <strong>{opt.label}.</strong> {opt.text}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div>
-                      <textarea
-                        rows={3}
-                        disabled={state.pretestSubmitted}
-                        value={state.pretestWrittenAnswer}
-                        onChange={e => setState(prev => ({ ...prev, pretestWrittenAnswer: e.target.value }))}
-                        placeholder="พิมพ์คำตอบของท่าน (ไม่เกิน 2–3 บรรทัด)..."
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          borderRadius: '10px',
-                          border: '1px solid #CBD5E1',
-                          fontSize: '0.9rem'
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {!state.pretestSubmitted ? (
-            <button
-              onClick={handlePretestSubmit}
-              className="btn-primary"
-              style={{
-                width: '100%',
-                padding: '12px',
-                borderRadius: '12px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              <CheckCircle2 size={18} />
-              <span>บันทึกแบบวัดก่อนเรียน และเข้าสู่ขั้นที่ 1</span>
-            </button>
-          ) : (
-            <div
-              style={{
-                padding: '16px',
-                borderRadius: '12px',
-                background: '#F0FDF4',
-                border: '1px solid #86EFAC',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}
-            >
-              <div>
-                <strong style={{ color: '#166534' }}>
-                  บันทึกผลแบบวัดก่อนเรียนแล้ว: ได้ {state.pretestScore} / 9 คะแนน (ฉบับ {state.assignedPreForm === 'A' ? 'ก' : 'ข'})
-                </strong>
-                <div style={{ fontSize: '0.83rem', color: '#15803D', marginTop: '4px' }}>
-                  ระบบเก็บคะแนนรายจุดประสงค์ไว้เปรียบเทียบกับแบบวัดหลังเรียน และจะเปิดเฉลยพร้อมคำอธิบายตัวลวงหลังทำแบบวัดหลังเรียนเสร็จ
-                </div>
-              </div>
-              <button
-                onClick={() => setActiveStage('step1')}
-                className="btn-primary"
-                style={{ padding: '10px 18px', borderRadius: '10px', fontWeight: 700 }}
-              >
-                ไปขั้นที่ 1: เปิดสถานการณ์ →
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -877,13 +475,11 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           STAGE 1: เปิดสถานการณ์
          ===================================================================== */}
       {activeStage === 'step1' && (
-        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2563EB' }}>
-                ขั้นที่ 1: เปิดสถานการณ์ ({blueprint.step1.timeText})
-              </span>
-              <h4 style={{ margin: '4px 0', fontSize: '1.15rem', fontWeight: 800 }}>เป้าหมาย: {blueprint.step1.goalText}</h4>
+              <span className="text-xs font-extrabold text-sky-700">ขั้นที่ 1 จาก 5 • เปิดสถานการณ์ ({blueprint.step1.timeText})</span>
+              <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step1.goalText}</h4>
             </div>
             <VoiceNarratorButton
               text={`${blueprint.step1.contextTitle} ${blueprint.step1.contextDescription} คำถามคือ ${blueprint.step1.questionPrompt}`}
@@ -891,96 +487,75 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             />
           </div>
 
-          {/* หน้าจอจำลองสถานการณ์จริง (Facebook / แผนผัง / กราฟ Dashboard) */}
+          {/* Visual Mockup Front-and-Center */}
           <UnitStep1VisualMockup unitId={unitId} />
 
-          <div
-            style={{
-              padding: '16px',
-              borderRadius: '14px',
-              background: '#EFF6FF',
-              border: '1px solid #BFDBFE'
-            }}
-          >
-            <div style={{ fontWeight: 800, color: '#1E3A8A', marginBottom: '6px' }}>{blueprint.step1.contextTitle}</div>
-            <div style={{ fontSize: '0.92rem', color: '#1E293B', whiteSpace: 'pre-line', lineHeight: 1.65 }}>
-              {blueprint.step1.contextDescription}
-            </div>
+          {/* Toggleable Full Context Text (Avoids duplicating mockup text) */}
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
+            <button
+              type="button"
+              onClick={() => setShowStep1FullText(prev => !prev)}
+              className="w-full flex items-center justify-between text-left text-xs font-bold text-slate-700 cursor-pointer"
+            >
+              <span>📄 {blueprint.step1.contextTitle} (แตะเพื่อ{showStep1FullText ? 'ซ่อน' : 'อ่านรายละเอียดเพิ่มเติม'})</span>
+              {showStep1FullText ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
+            </button>
+            {showStep1FullText && (
+              <p className="mt-2.5 pt-2.5 border-t border-slate-200 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+                {blueprint.step1.contextDescription}
+              </p>
+            )}
           </div>
 
-          <div>
-            <div style={{ fontWeight: 700, marginBottom: '10px', color: '#0F172A' }}>{blueprint.step1.questionPrompt}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {/* Decision Question */}
+          <div className="space-y-2.5">
+            <div className="text-sm font-extrabold text-slate-900">{blueprint.step1.questionPrompt}</div>
+            <div className="space-y-2">
               {blueprint.step1.options.map(opt => {
                 const isSelected = state.step1ChoiceId === opt.id;
                 return (
-                  <div
+                  <button
                     key={opt.id}
+                    type="button"
                     onClick={() => setState(prev => ({ ...prev, step1ChoiceId: opt.id }))}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '12px',
-                      border: isSelected ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                      background: isSelected ? '#F8FAFC' : '#FFFFFF',
-                      cursor: 'pointer'
-                    }}
+                    className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-sky-50/70 border-sky-500 ring-2 ring-sky-500/15'
+                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
                   >
-                    <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.92rem' }}>{opt.label}</div>
+                    <div className="text-xs sm:text-sm font-bold text-slate-900">{opt.label}</div>
                     {isSelected && opt.immediateConsequence && (
                       <div
-                        style={{
-                          marginTop: '8px',
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          background: opt.isRecommended ? '#DCFCE7' : '#FEF3C7',
-                          color: opt.isRecommended ? '#166534' : '#92400E',
-                          fontSize: '0.86rem'
-                        }}
+                        className={`mt-2.5 p-3 rounded-xl text-xs leading-relaxed ${
+                          opt.isRecommended
+                            ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-900 border border-amber-200'
+                        }`}
                       >
                         <strong>ผลที่เกิดขึ้น:</strong> {opt.immediateConsequence}
                       </div>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
+
             {state.step1ChoiceId && blueprint.step1.recommendedNote && (
-              <div
-                style={{
-                  marginTop: '10px',
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  background: '#F0FDF4',
-                  border: '1px solid #86EFAC',
-                  color: '#166534',
-                  fontSize: '0.86rem'
-                }}
-              >
-                {blueprint.step1.recommendedNote}
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
+                💡 {blueprint.step1.recommendedNote}
               </div>
             )}
           </div>
 
           {blueprint.step1.extraSurveyPrompts && blueprint.step1.extraSurveyPrompts.length > 0 && (
-            <div
-              style={{
-                padding: '16px',
-                borderRadius: '12px',
-                background: '#F8FAFC',
-                border: '1px solid #E2E8F0',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}
-            >
-              <strong style={{ color: '#0F172A', fontSize: '0.94rem' }}>
-                สำรวจข้อมูลตั้งต้นของโรงเรียนท่าน (ระบบจะนำไปแสดงในขั้นที่ 4 และขั้นที่ 5.4)
-              </strong>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="text-xs sm:text-sm font-extrabold text-slate-900">
+                📌 ข้อมูลตั้งต้นของโรงเรียนท่าน (ระบบจะยกไปช่วยในขั้นลงมือปฏิบัติ)
+              </div>
               {blueprint.step1.extraSurveyPrompts.map(sp => (
                 <div key={sp.key}>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-                    {sp.label}
-                  </label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{sp.label}</label>
                   <input
                     type="text"
                     value={state.step1SurveyAnswers[sp.key] || ''}
@@ -991,13 +566,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                       }))
                     }
                     placeholder={sp.placeholder}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      fontSize: '0.88rem'
-                    }}
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900"
                   />
                 </div>
               ))}
@@ -1005,32 +574,19 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           )}
 
           {/* Confidence Rating 1-5 */}
-          <div
-            style={{
-              padding: '16px',
-              borderRadius: '12px',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0'
-            }}
-          >
-            <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: '10px', color: '#0F172A' }}>
-              {blueprint.step1.confidencePrompt}
-            </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="text-xs sm:text-sm font-extrabold text-slate-900">{blueprint.step1.confidencePrompt}</div>
+            <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map(val => (
                 <button
                   key={val}
                   type="button"
                   onClick={() => setState(prev => ({ ...prev, preConfidence: val }))}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '10px',
-                    border: state.preConfidence === val ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                    background: state.preConfidence === val ? '#2563EB' : '#FFFFFF',
-                    color: state.preConfidence === val ? '#FFFFFF' : '#334155',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                    state.preConfidence === val
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
                 >
                   ระดับ {val} {val === 1 ? '(น้อยที่สุด)' : val === 5 ? '(มั่นใจมาก)' : ''}
                 </button>
@@ -1038,462 +594,441 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div className="flex justify-end pt-2">
             <button
+              type="button"
               onClick={() => setActiveStage('step2')}
-              className="btn-primary"
-              style={{ padding: '10px 20px', borderRadius: '10px', fontWeight: 700 }}
+              className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
             >
-              ไปขั้นที่ 2: เรียนรู้เนื้อหาย่อย →
+              ถัดไป: ขั้นที่ 2 เรียนรู้ <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}
 
       {/* =====================================================================
-          STAGE 2: เรียนรู้เนื้อหาย่อย
+          STAGE 2: เรียนรู้ (แบ่งเป็น 3 แท็บย่อย: คลิป -> อินโฟกราฟิก -> ฝึกจัดกลุ่ม)
          ===================================================================== */}
       {activeStage === 'step2' && (
-        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2563EB' }}>
-              ขั้นที่ 2: เรียนรู้เนื้อหาย่อย ({blueprint.step2.timeText})
-            </span>
-            <h4 style={{ margin: '4px 0', fontSize: '1.15rem', fontWeight: 800 }}>เป้าหมาย: {blueprint.step2.goalText}</h4>
-            <div style={{ fontSize: '0.84rem', color: '#64748B' }}>กรอบแนวคิด: {blueprint.theoryReference}</div>
-          </div>
-
-          {/* 🎬 คลิปแอนิเมชันสรุปเนื้อหาพร้อมเสียงบรรยายอัตโนมัติ + ช่องใส่ลิงก์ YouTube */}
-          <InteractiveUnitVideoCard unitId={unitId} />
-
-          {/* 📊 แผนภาพอินโฟกราฟิกและตารางเปรียบเทียบประจำหน่วย */}
-          <UnitStep2VisualInfographic unitId={unitId} />
-
-          {/* Tap-to-open Infographic Cards */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <strong style={{ color: '#0F172A' }}>{blueprint.step2.infographicTitle}</strong>
-              <span
-                style={{
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  background:
-                    state.openedCards.length >= blueprint.step2.infographicCards.length ? '#DCFCE7' : '#FEF3C7',
-                  color: state.openedCards.length >= blueprint.step2.infographicCards.length ? '#166534' : '#92400E'
-                }}
-              >
-                แตะเปิดแล้ว {state.openedCards.length} / {blueprint.step2.infographicCards.length} การ์ด
-              </span>
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-extrabold text-indigo-700">ขั้นที่ 2 จาก 5 • เรียนรู้ ({blueprint.step2.timeText})</span>
+              <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step2.goalText}</h4>
             </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
-              {blueprint.step2.infographicCards.map(card => {
-                const isOpen = state.openedCards.includes(card.id);
-                return (
-                  <div
-                    key={card.id}
-                    onClick={() => {
-                      if (!isOpen) {
-                        setState(prev => ({ ...prev, openedCards: [...prev.openedCards, card.id] }));
-                      }
-                    }}
-                    style={{
-                      padding: '16px',
-                      borderRadius: '14px',
-                      border: isOpen ? '2px solid #2563EB' : '1px dashed #94A3B8',
-                      background: isOpen ? '#F8FAFC' : '#FFFFFF',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                      <strong style={{ color: '#1E3A8A', fontSize: '0.94rem' }}>{card.title}</strong>
-                      {isOpen ? <CheckCircle2 size={16} color="#16A34A" /> : <Eye size={16} color="#64748B" />}
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '2px' }}>{card.subtitle}</div>
-                    {isOpen ? (
-                      <ul style={{ margin: '10px 0 0 18px', padding: 0, fontSize: '0.86rem', color: '#334155', lineHeight: 1.6 }}>
-                        {card.points.map((pt, i) => (
-                          <li key={i} style={{ marginBottom: '4px' }}>
-                            {pt}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#2563EB', fontWeight: 600 }}>
-                        คลิกเพื่อเปิดอ่านรายละเอียด →
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            {/* 3-Tab Sub-Stepper */}
+            <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
+              {[
+                { id: 'video' as const, label: '🎬 1. ดูคลิปสรุป' },
+                { id: 'infographic' as const, label: '📊 2. อินโฟกราฟิก' },
+                { id: 'practice' as const, label: '🎯 3. ฝึกจัดหมวดหมู่' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStep2Tab(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    step2Tab === tab.id
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Interactive Sorting Activity */}
-          <div
-            style={{
-              padding: '18px',
-              borderRadius: '14px',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-              <strong style={{ color: '#0F172A' }}>{blueprint.step2.sortingTitle}</strong>
-              <button
-                type="button"
-                onClick={() =>
-                  setState(prev => ({
-                    ...prev,
-                    sortingAnswers: {},
-                    sortingRetryCount: prev.sortingRetryCount + 1
-                  }))
-                }
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  background: '#FFFFFF',
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                <RotateCcw size={13} /> ลองจัดหมวดหมู่ใหม่ (ลองซ้ำ {state.sortingRetryCount} ครั้ง)
-              </button>
+          {step2Tab === 'video' && (
+            <div className="space-y-4 animate-fade-in">
+              <InteractiveUnitVideoCard unitId={unitId} />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setStep2Tab('infographic')}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  ดูอินโฟกราฟิกสรุปประเด็น <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
+          )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {blueprint.step2.sortingItems.map(item => {
-                const chosenCat = state.sortingAnswers[item.id];
-                const isCorrect = chosenCat === item.correctCategory;
-                return (
-                  <div
-                    key={item.id}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '10px',
-                      background: '#FFFFFF',
-                      border: '1px solid #E2E8F0'
-                    }}
-                  >
-                    <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#0F172A', marginBottom: '8px' }}>
-                      {item.text}
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                      {blueprint.step2.sortingCategories.map(cat => {
-                        const active = chosenCat === cat;
-                        return (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() =>
-                              setState(prev => ({
-                                ...prev,
-                                sortingAnswers: { ...prev.sortingAnswers, [item.id]: cat }
-                              }))
-                            }
-                            style={{
-                              padding: '6px 12px',
-                              borderRadius: '8px',
-                              border: active ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                              background: active ? '#EFF6FF' : '#FFFFFF',
-                              fontSize: '0.82rem',
-                              fontWeight: 600,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            {cat}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {chosenCat && (
-                      <div
-                        style={{
-                          marginTop: '8px',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          background: isCorrect ? '#DCFCE7' : '#FEF3C7',
-                          color: isCorrect ? '#166534' : '#92400E',
-                          fontSize: '0.83rem'
+          {step2Tab === 'infographic' && (
+            <div className="space-y-5 animate-fade-in">
+              <UnitStep2VisualInfographic unitId={unitId} />
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                    {blueprint.step2.infographicTitle}
+                  </span>
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    แตะอ่านแล้ว {state.openedCards.length}/{blueprint.step2.infographicCards.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {blueprint.step2.infographicCards.map(card => {
+                    const isOpen = state.openedCards.includes(card.id);
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => {
+                          if (!isOpen) {
+                            setState(prev => ({ ...prev, openedCards: [...prev.openedCards, card.id] }));
+                          }
                         }}
+                        className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
+                          isOpen
+                            ? 'bg-sky-50/50 border-sky-300'
+                            : 'bg-slate-50 border-slate-200 hover:border-sky-300'
+                        }`}
                       >
-                        <strong>{isCorrect ? '✓ ถูกต้อง!' : `✗ ยังไม่ตรง (เฉลยคือ “${item.correctCategory}”):`}</strong>{' '}
-                        {item.reason}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-extrabold text-xs sm:text-sm text-slate-900">{card.title}</span>
+                          {isOpen ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          ) : (
+                            <Eye className="w-4 h-4 text-slate-400 shrink-0" />
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{card.subtitle}</div>
+                        {isOpen ? (
+                          <ul className="mt-2.5 pt-2.5 border-t border-sky-200/70 list-disc list-inside text-xs text-slate-700 space-y-1">
+                            {card.points.map((pt, i) => (
+                              <li key={i}>{pt}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="mt-2 text-xs font-bold text-sky-700">แตะเพื่อดูสรุป →</div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <button
-              onClick={() => setActiveStage('step1')}
-              style={{ padding: '10px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', cursor: 'pointer' }}
-            >
-              ← ย้อนกลับขั้นที่ 1
-            </button>
-            <button
-              onClick={() => setActiveStage('step3')}
-              className="btn-primary"
-              style={{ padding: '10px 20px', borderRadius: '10px', fontWeight: 700 }}
-            >
-              ไปขั้นที่ 3: ดูตัวอย่าง →
-            </button>
-          </div>
+              <div className="flex justify-between">
+                <button
+                  type="button"
+                  onClick={() => setStep2Tab('video')}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" /> ดูคลิปสรุป
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep2Tab('practice')}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  ไปฝึกจัดหมวดหมู่ <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step2Tab === 'practice' && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                    {blueprint.step2.sortingTitle}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setState(prev => ({
+                        ...prev,
+                        sortingAnswers: {},
+                        sortingRetryCount: prev.sortingRetryCount + 1
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> ลองใหม่
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {blueprint.step2.sortingItems.map(item => {
+                    const chosenCat = state.sortingAnswers[item.id];
+                    const isCorrect = chosenCat === item.correctCategory;
+                    return (
+                      <div key={item.id} className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-xs sm:text-sm font-bold text-slate-900">{item.text}</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {blueprint.step2.sortingCategories.map(cat => {
+                            const active = chosenCat === cat;
+                            return (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() =>
+                                  setState(prev => ({
+                                    ...prev,
+                                    sortingAnswers: { ...prev.sortingAnswers, [item.id]: cat }
+                                  }))
+                                }
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                  active
+                                    ? isCorrect
+                                      ? 'bg-emerald-600 text-white border-emerald-600'
+                                      : 'bg-rose-600 text-white border-rose-600'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                {cat}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {chosenCat && (
+                          <div
+                            className={`p-2.5 rounded-xl text-xs font-semibold ${
+                              isCorrect ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
+                            }`}
+                          >
+                            {isCorrect ? '✓ ถูกต้อง! ' : `เฉลยคือ “${item.correctCategory}” — `}
+                            {item.reason}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveStage('step1')}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" /> ขั้นที่ 1
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStage('step3')}
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  ถัดไป: ขั้นที่ 3 ดูตัวอย่าง <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* =====================================================================
-          STAGE 3: ดูตัวอย่าง
+          STAGE 3: ดูตัวอย่าง (แบ่งเป็น 2 แท็บย่อย: ตัวอย่างดี | จับจุดผิดพลาด)
          ===================================================================== */}
       {activeStage === 'step3' && (
-        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2563EB' }}>
-                ขั้นที่ 3: ดูตัวอย่าง ({blueprint.step3.timeText})
-              </span>
-              <h4 style={{ margin: '4px 0', fontSize: '1.15rem', fontWeight: 800 }}>เป้าหมาย: {blueprint.step3.goalText}</h4>
+              <span className="text-xs font-extrabold text-teal-700">ขั้นที่ 3 จาก 5 • ดูตัวอย่าง ({blueprint.step3.timeText})</span>
+              <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step3.goalText}</h4>
             </div>
-            <VoiceNarratorButton
-              text={blueprint.step3.hotspots.map((h, i) => `จุดที่ ${i + 1} ${h.field}: ${h.hotspotExplanation}`).join(' ')}
-              label="ฟังเสียงอธิบายตัวอย่าง"
-            />
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setStep3Tab('example')}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  🔍 1. ตัวอย่างชิ้นงานดี
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep3Tab('flaw')}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    step3Tab === 'flaw' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  ⚡ 2. จับจุดผิดพลาด
+                </button>
+              </div>
+              <VoiceNarratorButton
+                text={blueprint.step3.hotspots.map((h, i) => `จุดที่ ${i + 1} ${h.field}: ${h.hotspotExplanation}`).join(' ')}
+                label="ฟังคำอธิบาย"
+              />
+            </div>
           </div>
 
-          {/* ภาพจำลองชิ้นงานตัวอย่าง / กระดาน Post-it / หน้าจอตรวจ AI */}
-          <UnitStep3VisualMockup unitId={unitId} />
+          {step3Tab === 'example' && (
+            <div className="space-y-4 animate-fade-in">
+              <UnitStep3VisualMockup unitId={unitId} />
 
-          {/* Worked Example with Hotspots */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <strong style={{ color: '#0F172A' }}>{blueprint.step3.exampleTitle}</strong>
-              <span
-                style={{
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  background:
-                    state.tappedHotspots.length >= blueprint.step3.hotspots.length ? '#DCFCE7' : '#EFF6FF',
-                  color: state.tappedHotspots.length >= blueprint.step3.hotspots.length ? '#166534' : '#1D4ED8'
-                }}
-              >
-                แตะดูแล้ว {state.tappedHotspots.length} / {blueprint.step3.hotspots.length} จุด
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {blueprint.step3.hotspots.map((hs, idx) => {
-                const tapped = state.tappedHotspots.includes(hs.id);
-                return (
-                  <div
-                    key={hs.id}
-                    onClick={() => {
-                      if (!tapped) {
-                        setState(prev => ({ ...prev, tappedHotspots: [...prev.tappedHotspots, hs.id] }));
-                      }
-                    }}
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '12px',
-                      border: tapped ? '2px solid #16A34A' : '1px solid #CBD5E1',
-                      background: tapped ? '#F0FDF4' : '#FFFFFF',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong style={{ color: '#0F172A', fontSize: '0.92rem' }}>
-                        จุดแตะที่ {idx + 1}: {hs.field}{' '}
-                        <span style={{ fontWeight: 500, color: '#64748B', fontSize: '0.8rem' }}>({hs.hint})</span>
-                      </strong>
-                      <span
-                        style={{
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          color: tapped ? '#16A34A' : '#2563EB'
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs sm:text-sm font-extrabold text-slate-900">{blueprint.step3.exampleTitle}</span>
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    แตะดูแล้ว {state.tappedHotspots.length}/{blueprint.step3.hotspots.length} จุด
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {blueprint.step3.hotspots.map((hs, idx) => {
+                    const tapped = state.tappedHotspots.includes(hs.id);
+                    return (
+                      <button
+                        key={hs.id}
+                        type="button"
+                        onClick={() => {
+                          if (!tapped) {
+                            setState(prev => ({ ...prev, tappedHotspots: [...prev.tappedHotspots, hs.id] }));
+                          }
                         }}
+                        className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${
+                          tapped
+                            ? 'bg-emerald-50/50 border-emerald-300'
+                            : 'bg-slate-50 border-slate-200 hover:border-teal-300'
+                        }`}
                       >
-                        {tapped ? '✓ เปิดคำอธิบายแล้ว' : 'แตะเพื่อดูคำอธิบาย'}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        marginTop: '6px',
-                        padding: '8px 12px',
-                        borderRadius: '8px',
-                        background: '#F8FAFC',
-                        fontSize: '0.88rem',
-                        color: '#1E293B',
-                        whiteSpace: 'pre-line'
-                      }}
-                    >
-                      {hs.exampleText}
-                    </div>
-                    {tapped && (
-                      <div style={{ marginTop: '8px', fontSize: '0.85rem', color: '#166534', fontWeight: 600 }}>
-                        💡 ทำไมส่วนนี้จึงดี: {hs.hotspotExplanation}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-slate-900">
+                            {idx + 1}. {hs.field}
+                          </span>
+                          <span className={`text-[11px] font-bold ${tapped ? 'text-emerald-700' : 'text-teal-700'}`}>
+                            {tapped ? '✓ อ่านแล้ว' : 'แตะดูจุดเด่น'}
+                          </span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 whitespace-pre-line">
+                          {hs.exampleText}
+                        </div>
+                        {tapped && (
+                          <div className="text-xs font-semibold text-emerald-800 leading-relaxed">
+                            💡 {hs.hotspotExplanation}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          {/* Spot-the-Flaw Activity */}
-          <div
-            style={{
-              padding: '18px',
-              borderRadius: '14px',
-              background: '#FFFBEB',
-              border: '1px solid #FDE68A'
-            }}
-          >
-            <strong style={{ color: '#92400E', display: 'block', marginBottom: '4px' }}>
-              {blueprint.step3.flawActivityTitle}
-            </strong>
-            <div style={{ fontSize: '0.85rem', color: '#B45309', marginBottom: '12px' }}>
-              {blueprint.step3.flawActivityInstruction}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setStep3Tab('flaw')}
+                  className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  ไปลองจับจุดผิดพลาด <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
+          )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {blueprint.step3.flawItems.map(flaw => {
-                const selected = state.selectedFlaws.includes(flaw.id);
-                return (
-                  <div
-                    key={flaw.id}
-                    onClick={() => {
-                      if (!selected) {
-                        setState(prev => ({ ...prev, selectedFlaws: [...prev.selectedFlaws, flaw.id] }));
-                      }
-                    }}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '10px',
-                      background: '#FFFFFF',
-                      border: selected
-                        ? flaw.isFlawed
-                          ? '2px solid #DC2626'
-                          : '2px solid #16A34A'
-                        : '1px solid #E2E8F0',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0F172A' }}>
-                      [{flaw.field}] {flaw.text}
-                    </div>
-                    {selected && (
-                      <div
-                        style={{
-                          marginTop: '6px',
-                          fontSize: '0.83rem',
-                          color: flaw.isFlawed ? '#B91C1C' : '#15803D',
-                          fontWeight: 600
+          {step3Tab === 'flaw' && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                <div>
+                  <div className="text-xs sm:text-sm font-extrabold text-amber-950">{blueprint.step3.flawActivityTitle}</div>
+                  <div className="text-xs text-amber-800 mt-0.5">{blueprint.step3.flawActivityInstruction}</div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {blueprint.step3.flawItems.map(flaw => {
+                    const selected = state.selectedFlaws.includes(flaw.id);
+                    return (
+                      <button
+                        key={flaw.id}
+                        type="button"
+                        onClick={() => {
+                          if (!selected) {
+                            setState(prev => ({ ...prev, selectedFlaws: [...prev.selectedFlaws, flaw.id] }));
+                          }
                         }}
+                        className={`w-full text-left p-3.5 rounded-2xl bg-white border transition cursor-pointer ${
+                          selected
+                            ? flaw.isFlawed
+                              ? 'border-rose-400 ring-2 ring-rose-400/15'
+                              : 'border-emerald-400 ring-2 ring-emerald-400/15'
+                            : 'border-slate-200 hover:border-amber-400'
+                        }`}
                       >
-                        {flaw.explanation}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                        <div className="text-xs sm:text-sm font-bold text-slate-900">
+                          [{flaw.field}] {flaw.text}
+                        </div>
+                        {selected && (
+                          <div
+                            className={`mt-2 text-xs font-bold ${
+                              flaw.isFlawed ? 'text-rose-700' : 'text-emerald-700'
+                            }`}
+                          >
+                            {flaw.explanation}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <button
-              onClick={() => setActiveStage('step2')}
-              style={{ padding: '10px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', cursor: 'pointer' }}
-            >
-              ← ย้อนกลับขั้นที่ 2
-            </button>
-            <button
-              onClick={() => setActiveStage('step4')}
-              className="btn-primary"
-              style={{ padding: '10px 20px', borderRadius: '10px', fontWeight: 700 }}
-            >
-              ไปขั้นที่ 4: ลงมือปฏิบัติ →
-            </button>
-          </div>
+              <div className="flex justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveStage('step2')}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" /> ขั้นที่ 2
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStage('step4')}
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  ถัดไป: ขั้นที่ 4 ลงมือปฏิบัติ <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* =====================================================================
-          STAGE 4: ลงมือปฏิบัติ + เหตุการณ์แทรก
+          STAGE 4: ลงมือปฏิบัติ + เหตุการณ์แทรก (คงช่องพิมพ์ครบตามคู่มือเดิม 100%)
          ===================================================================== */}
       {activeStage === 'step4' && (
-        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
           <div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2563EB' }}>
-              ขั้นที่ 4: ลงมือปฏิบัติ ({blueprint.step4.timeText})
-            </span>
-            <h4 style={{ margin: '4px 0', fontSize: '1.15rem', fontWeight: 800 }}>เป้าหมาย: {blueprint.step4.goalText}</h4>
-            <div
-              style={{
-                marginTop: '8px',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                background: '#EFF6FF',
-                border: '1px solid #BFDBFE',
-                fontSize: '0.86rem',
-                color: '#1E3A8A',
-                lineHeight: 1.6
-              }}
-            >
+            <span className="text-xs font-extrabold text-emerald-700">ขั้นที่ 4 จาก 5 • ลงมือปฏิบัติ ({blueprint.step4.timeText})</span>
+            <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step4.goalText}</h4>
+            <p className="text-xs text-slate-600 mt-1.5 bg-sky-50/70 border border-sky-200/80 rounded-2xl p-3 leading-relaxed">
               {blueprint.step4.instructionBanner}
-            </div>
+            </p>
           </div>
 
           {unitId === '2.3' && <UnitStep2VisualInfographic unitId="2.3" />}
 
-          {/* Reference Box from Step 1 / Cross-Unit */}
           {(Object.keys(state.step1SurveyAnswers).length > 0 || crossUnit2_2Summary || unitId === '4.2') && (
-            <div
-              style={{
-                padding: '14px 16px',
-                borderRadius: '12px',
-                background: '#F8FAFC',
-                border: '1px solid #CBD5E1',
-                fontSize: '0.84rem'
-              }}
-            >
-              <strong style={{ color: '#0F172A', display: 'block', marginBottom: '6px' }}>
-                📌 ข้อมูลอ้างอิงสำหรับใช้ประกอบการกรอกแผนในขั้นที่ 4:
-              </strong>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+              <div className="font-extrabold text-slate-900">📌 ข้อมูลอ้างอิงประกอบการกรอกแผน</div>
               {Object.entries(state.step1SurveyAnswers).map(([k, v]) =>
                 v ? (
-                  <div key={k} style={{ color: '#334155', marginBottom: '4px' }}>
-                    • ข้อมูลจากขั้นที่ 1: <em>“{v}”</em>
+                  <div key={k} className="text-slate-700">
+                    • จากขั้นที่ 1: <em>“{v}”</em>
                   </div>
                 ) : null
               )}
               {crossUnit2_2Summary && (
-                <div style={{ color: '#1E3A8A', marginBottom: '4px' }}>
-                  • <strong>ผลประเมินความพร้อมดิจิทัล 3 ด้านจากหน่วย 2.2 ของท่าน:</strong> {crossUnit2_2Summary}
+                <div className="text-indigo-900">
+                  • <strong>ผลความพร้อมดิจิทัลจากหน่วย 2.2:</strong> {crossUnit2_2Summary}
                 </div>
               )}
               {unitId === '4.2' && (
-                <div style={{ marginTop: '6px', padding: '10px', borderRadius: '8px', background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-                  <strong>📋 แบบวัดความมั่นใจในการใช้เทคโนโลยีของครู 5 ข้อ (คะแนน 1 = น้อยที่สุด ถึง 5 = มากที่สุด):</strong>
-                  <div style={{ color: '#475569', marginTop: '4px', lineHeight: 1.5 }}>
-                    1) ฉันใช้เครื่องมือดิจิทัลที่โรงเรียนกำหนดกับงานประจำได้ด้วยตนเอง • 2) เมื่อกดผิดหรือติดขัด ฉันลองแก้เบื้องต้นหรือรู้ว่าจะถามใคร • 3) เครื่องมือนี้ช่วยให้งานของฉันเสร็จเร็วขึ้นหรือดีขึ้นจริง • 4) ฉันกล้าลองใช้เครื่องมือนี้กับงานจริงของชั้นเรียน • 5) ฉันสามารถแนะนำเพื่อนครูให้เริ่มใช้ขั้นพื้นฐานได้
-                  </div>
+                <div className="mt-1 p-3 rounded-xl bg-white border border-slate-200 text-slate-600 leading-relaxed">
+                  <strong className="text-slate-800 block mb-0.5">📋 แบบวัดความมั่นใจครู 5 ข้อ (1–5):</strong>
+                  1) ใช้เครื่องมือในงานประจำได้เอง • 2) แก้ปัญหาเบื้องต้นหรือรู้แหล่งถาม • 3) ช่วยงานเสร็จเร็ว/ดีขึ้นจริง • 4) กล้าลองใช้ในชั้นเรียน • 5) แนะนำเพื่อนครูเบื้องต้นได้
                 </div>
               )}
             </div>
           )}
 
-          {/* Practice Form Fields */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Practice Form Fields (All original fields preserved) */}
+          <div className="space-y-4">
             {blueprint.step4.fields.map(field => {
               const val = state.formData[field.key] || '';
               const hasTitleWarning = field.warnIfStartsWithPersonTitle && PERSON_TITLE_REGEX.test(val);
@@ -1501,10 +1036,8 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
               const hasWhyNotWarning = field.warnIfWhyNotQuestion && WHY_NOT_QUESTION_REGEX.test(val);
 
               return (
-                <div key={field.key}>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: '#0F172A', marginBottom: '6px' }}>
-                    {field.label}
-                  </label>
+                <div key={field.key} className="space-y-1.5">
+                  <label className="block text-xs sm:text-sm font-extrabold text-slate-900">{field.label}</label>
                   {field.type === 'select' && field.options ? (
                     <select
                       value={val}
@@ -1514,13 +1047,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                           formData: { ...prev.formData, [field.key]: e.target.value }
                         }))
                       }
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: '1px solid #CBD5E1',
-                        fontSize: '0.9rem'
-                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900"
                     >
                       {field.options.map(opt => (
                         <option key={opt} value={opt}>
@@ -1539,13 +1066,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                         }))
                       }
                       placeholder={field.placeholder}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: '1px solid #CBD5E1',
-                        fontSize: '0.9rem'
-                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900"
                     />
                   ) : (
                     <textarea
@@ -1558,30 +1079,23 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                         }))
                       }
                       placeholder={field.placeholder}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: '1px solid #CBD5E1',
-                        fontSize: '0.9rem',
-                        lineHeight: 1.55
-                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900 leading-relaxed"
                     />
                   )}
 
                   {hasTitleWarning && (
-                    <div style={{ marginTop: '4px', color: '#B45309', fontSize: '0.8rem', fontWeight: 600 }}>
-                      ⚠️ แจ้งเตือน PDPA: ระบบพบคำนำหน้าชื่อบุคคล (นาย/นาง/นางสาว/ด.ช./ด.ญ.) กรุณาใช้ “บทบาท” หรือ “รหัส” แทนชื่อจริง
+                    <div className="text-xs font-semibold text-amber-700">
+                      ⚠️ PDPA: พบคำนำหน้าชื่อบุคคล กรุณาใช้ “บทบาท” หรือ “รหัส” แทนชื่อจริง
                     </div>
                   )}
                   {hasBroadWarning && (
-                    <div style={{ marginTop: '4px', color: '#B45309', fontSize: '0.8rem', fontWeight: 600 }}>
-                      ⚠️ แจ้งเตือนคำขวัญกว้าง: พบคำว่า “เป็นเลิศ / ก้าวไกล / ชั้นนำ / สู่สากล” แนะนำให้เปลี่ยนเป็นสิ่งที่นักเรียนทำได้จริงและบริบทโรงเรียน
+                    <div className="text-xs font-semibold text-amber-700">
+                      ⚠️ พบคำขวัญกว้าง (“เป็นเลิศ/ก้าวไกล/ชั้นนำ/สู่สากล”) แนะนำให้ระบุสิ่งที่นักเรียนทำได้จริง
                     </div>
                   )}
                   {hasWhyNotWarning && (
-                    <div style={{ marginTop: '4px', color: '#B45309', fontSize: '0.8rem', fontWeight: 600 }}>
-                      ⚠️ แจ้งเตือนการโค้ช: พบคำถามขึ้นต้นด้วย “ทำไมไม่...” ซึ่งอาจทำให้ครูปกป้องตัวเอง แนะนำให้เปลี่ยนเป็นคำถามเปิด เช่น “เกิดอะไรขึ้นบ้าง / ครูเห็นอะไรในนักเรียน”
+                    <div className="text-xs font-semibold text-amber-700">
+                      ⚠️ พบคำถามขึ้นต้น “ทำไมไม่...” แนะนำให้ใช้คำถามเปิด เช่น “เกิดอะไรขึ้นบ้าง / ครูเห็นอะไรในนักเรียน”
                     </div>
                   )}
                 </div>
@@ -1592,57 +1106,31 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           <button
             type="button"
             onClick={handleSaveStep4Draft}
-            className="btn-primary"
-            style={{
-              padding: '12px 18px',
-              borderRadius: '12px',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px'
-            }}
+            className="w-full py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition"
           >
-            <FileText size={18} />
-            <span>บันทึกร่าง และเปิดเหตุการณ์แทรก / สถานการณ์จำลองแชต</span>
+            <FileText className="w-4 h-4" />
+            <span>บันทึกร่าง และเปิดเหตุการณ์แทรก / แชตจำลอง</span>
           </button>
 
           {/* Injected Event / Role Chat Simulation */}
           {state.draftSaved && (
-            <div
-              style={{
-                padding: '20px',
-                borderRadius: '14px',
-                background: '#FFF7ED',
-                border: '2px solid #FB923C'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#9A3412', fontWeight: 800, marginBottom: '10px' }}>
-                <MessageSquare size={20} />
+            <div className="p-5 rounded-2xl bg-amber-50/80 border-2 border-amber-300 space-y-3.5 animate-fade-in">
+              <div className="flex items-center gap-2 text-amber-950 font-extrabold text-sm">
+                <MessageSquare className="w-4 h-4 text-amber-700" />
                 <span>{blueprint.step4.injectedEvent.senderLabel}</span>
               </div>
 
               {activeRoleSequence ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ fontSize: '0.88rem', color: '#7C2D12', fontWeight: 700 }}>
-                    {activeRoleSequence.roleLabel} — ตอบข้อความ 3 ข้อความต่อเนื่อง (เมื่อตอบข้อความแรกแล้ว ข้อความถัดไปจะปรากฏขึ้น)
+                <div className="space-y-3">
+                  <div className="text-xs font-bold text-amber-900">
+                    {activeRoleSequence.roleLabel} — ตอบข้อความ 3 ข้อความต่อเนื่อง
                   </div>
                   {activeRoleSequence.messages.map(msg => {
                     const isUnlocked = msg.index === 1 || (state.roleChatReplies[msg.index - 1] || '').trim().length >= 5;
                     if (!isUnlocked) return null;
                     return (
-                      <div
-                        key={msg.index}
-                        style={{
-                          padding: '12px 14px',
-                          borderRadius: '10px',
-                          background: '#FFFFFF',
-                          border: '1px solid #FDBA74'
-                        }}
-                      >
-                        <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.88rem', marginBottom: '6px' }}>
-                          💬 {msg.incomingText}
-                        </div>
+                      <div key={msg.index} className="p-3.5 rounded-xl bg-white border border-amber-200 space-y-2">
+                        <div className="text-xs sm:text-sm font-bold text-slate-900">💬 {msg.incomingText}</div>
                         <textarea
                           rows={2}
                           value={state.roleChatReplies[msg.index] || ''}
@@ -1653,470 +1141,311 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                             }))
                           }
                           placeholder={`พิมพ์คำตอบข้อความที่ ${msg.index} แบบสองทาง (รับรู้ • ตอบตรงประเด็น • สิ่งที่จะทำต่อพร้อมเวลา • เปิดให้คุยต่อ)...`}
-                          style={{
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
-                            fontSize: '0.88rem'
-                          }}
+                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-xs sm:text-sm"
                         />
                       </div>
                     );
                   })}
                 </div>
               ) : (
-                <div>
-                  <div
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '10px',
-                      background: '#FFFFFF',
-                      border: '1px solid #FDBA74',
-                      fontSize: '0.9rem',
-                      color: '#0F172A',
-                      marginBottom: '10px'
-                    }}
-                  >
+                <div className="space-y-2.5">
+                  <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-xs sm:text-sm text-slate-900">
                     💬 <strong>ข้อความที่เข้ามา:</strong> {blueprint.step4.injectedEvent.incomingMessage}
                   </div>
-                  <label style={{ display: 'block', fontWeight: 700, fontSize: '0.86rem', color: '#9A3412', marginBottom: '6px' }}>
+                  <label className="block text-xs font-bold text-amber-950">
                     {blueprint.step4.injectedEvent.replyPrompt}
                   </label>
                   <textarea
                     rows={3}
                     value={state.injectedReply}
                     onChange={e => setState(prev => ({ ...prev, injectedReply: e.target.value }))}
-                    placeholder="พิมพ์คำตอบของท่าน และกลับไปปรับแผนด้านบนหากข้อมูลใหม่ทำให้แผนเดิมต้องปรับ..."
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      borderRadius: '10px',
-                      border: '1px solid #CBD5E1',
-                      fontSize: '0.9rem'
-                    }}
+                    placeholder="พิมพ์คำตอบของท่าน และปรับแผนด้านบนได้หากข้อมูลใหม่กระทบแผนเดิม..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm"
                   />
                 </div>
               )}
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div className="flex justify-between pt-2 border-t border-slate-100">
             <button
+              type="button"
               onClick={() => setActiveStage('step3')}
-              style={{ padding: '10px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', cursor: 'pointer' }}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              ← ย้อนกลับขั้นที่ 3
+              <ChevronLeft className="w-4 h-4" /> ขั้นที่ 3
             </button>
             <button
+              type="button"
               onClick={() => {
                 handleSaveStep4Draft();
                 setActiveStage('step5');
               }}
-              className="btn-primary"
-              style={{ padding: '10px 20px', borderRadius: '10px', fontWeight: 700 }}
+              className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
             >
-              ไปขั้นที่ 5: ตรวจสอบ ส่งงาน สะท้อนคิด →
+              ถัดไป: ขั้นที่ 5 ส่งงาน & สะท้อนคิด <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}
 
       {/* =====================================================================
-          STAGE 5: ตรวจสอบ ส่งงาน สะท้อนคิด
+          STAGE 5: ตรวจสอบ ส่งงาน สะท้อนคิด (คงองค์ประกอบเดิมครบ แต่จัดวางโปร่งสบายตา)
          ===================================================================== */}
       {activeStage === 'step5' && (
-        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
           <div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2563EB' }}>
-              ขั้นที่ 5: ตรวจสอบ ส่งงาน สะท้อนคิด ({blueprint.step5.timeText})
-            </span>
-            <h4 style={{ margin: '4px 0', fontSize: '1.15rem', fontWeight: 800 }}>เป้าหมาย: {blueprint.step5.goalText}</h4>
+            <span className="text-xs font-extrabold text-purple-700">ขั้นที่ 5 จาก 5 • ส่งงาน & สะท้อนคิด ({blueprint.step5.timeText})</span>
+            <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step5.goalText}</h4>
           </div>
 
           {/* 5.1 Self-Assessment & Checklist */}
-          <div
-            style={{
-              padding: '18px',
-              borderRadius: '14px',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0'
-            }}
-          >
-            <strong style={{ color: '#0F172A', display: 'block', marginBottom: '10px' }}>
-              ขั้น 5.1: ประเมินตนเองตามเกณฑ์รูบริก 4 ข้อ (รวม 10 คะแนน) และตรวจ Checklist ก่อนส่งงาน
-            </strong>
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div className="text-xs sm:text-sm font-extrabold text-slate-900">
+              1. ประเมินตนเองตามเกณฑ์ 4 ข้อ (เต็ม 10 คะแนน) & ตรวจ Checklist
+            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {unitDef?.rubric.map(r => (
-                <div
-                  key={r.id}
-                  style={{
-                    padding: '12px',
-                    borderRadius: '10px',
-                    background: '#FFFFFF',
-                    border: '1px solid #E2E8F0'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <strong style={{ fontSize: '0.88rem', color: '#0F172A' }}>
-                      {r.title} (เต็ม {r.maxScore} คะแนน)
-                    </strong>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      {[r.low.score, r.medium.score, r.high.score].map((sc, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() =>
-                            setState(prev => ({ ...prev, selfRatings: { ...prev.selfRatings, [r.id]: sc } }))
-                          }
-                          style={{
-                            padding: '4px 10px',
-                            borderRadius: '8px',
-                            border: state.selfRatings[r.id] === sc ? '2px solid #2563EB' : '1px solid #CBD5E1',
-                            background: state.selfRatings[r.id] === sc ? '#EFF6FF' : '#FFFFFF',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {sc} คะแนน
-                        </button>
-                      ))}
-                    </div>
+                <div key={r.id} className="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-slate-900">{r.title}</span>
+                    <span className="text-[11px] font-bold text-slate-400">เต็ม {r.maxScore}</span>
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '4px' }}>
-                    <strong>เกณฑ์ระดับดีมาก:</strong> {r.high.desc}
+                  <div className="text-[11px] text-slate-500 leading-snug">{r.high.desc}</div>
+                  <div className="flex gap-1.5 pt-1">
+                    {[r.low.score, r.medium.score, r.high.score].map((sc, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() =>
+                          setState(prev => ({ ...prev, selfRatings: { ...prev.selfRatings, [r.id]: sc } }))
+                        }
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer ${
+                          state.selfRatings[r.id] === sc
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {sc} คะแนน
+                      </button>
+                    ))}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div className="space-y-1.5 pt-2 border-t border-slate-200/80">
               {autoCheckResults.map((ac, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', color: ac.passed ? '#166534' : '#B45309' }}>
-                  {ac.passed ? <CheckCircle2 size={16} color="#16A34A" /> : <AlertTriangle size={16} color="#D97706" />}
+                <div
+                  key={idx}
+                  className={`flex items-center gap-2 text-xs font-semibold ${
+                    ac.passed ? 'text-emerald-700' : 'text-amber-700'
+                  }`}
+                >
+                  {ac.passed ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                   <span>{ac.label}</span>
                 </div>
               ))}
               {blueprint.step5.manualChecklistItems.map((mc, idx) => {
                 const checked = !!state.manualChecks[idx];
                 return (
-                  <div
+                  <button
                     key={idx}
+                    type="button"
                     onClick={() =>
                       setState(prev => ({
                         ...prev,
                         manualChecks: { ...prev.manualChecks, [idx]: !checked }
                       }))
                     }
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      fontSize: '0.86rem',
-                      color: '#334155',
-                      cursor: 'pointer'
-                    }}
+                    className="w-full text-left flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
-                    {checked ? <CheckSquare size={16} color="#2563EB" /> : <Square size={16} color="#64748B" />}
-                    <span>{mc} (ผู้เรียนตรวจเอง)</span>
-                  </div>
+                    {checked ? (
+                      <CheckSquare className="w-4 h-4 text-sky-600 shrink-0" />
+                    ) : (
+                      <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                    )}
+                    <span>{mc}</span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          {/* 5.2 Submit & Reveal Model Answers */}
-          <div>
-            {!state.firstSubmitted ? (
-              <button
-                type="button"
-                onClick={handleFirstSubmitWork}
-                className="btn-primary"
-                style={{
-                  width: '100%',
-                  padding: '14px',
-                  borderRadius: '12px',
-                  fontWeight: 800,
-                  fontSize: '0.95rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px'
-                }}
-              >
-                <Send size={18} />
-                <span>ขั้น 5.2: กดส่งงาน (ระบบล็อกฉบับส่งครั้งแรกเพื่อคิดคะแนน และเปิดแนวคำตอบ)</span>
-              </button>
-            ) : (
-              <div
-                style={{
-                  padding: '18px',
-                  borderRadius: '14px',
-                  background: '#F0FDF4',
-                  border: '2px solid #22C55E',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  <strong style={{ color: '#14532D', fontSize: '1rem' }}>
-                    ✓ ผลการประเมินฉบับส่งครั้งแรก: ได้ {state.firstEvaluation?.totalScore ?? 0} / 10 คะแนน
-                  </strong>
-                  <span
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: '999px',
-                      background: '#DCFCE7',
-                      color: '#166534',
-                      fontSize: '0.8rem',
-                      fontWeight: 700
-                    }}
-                  >
-                    ล็อกคะแนนฉบับแรกแล้ว • แก้ไขเพิ่มในขั้น 5.3 เพื่อบันทึก PDF ได้
-                  </span>
+          {/* 5.2 Submit & Score + Collapsible Model Answer */}
+          {!state.firstSubmitted ? (
+            <button
+              type="button"
+              onClick={handleFirstSubmitWork}
+              className="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm transition"
+            >
+              <Send className="w-4 h-4" />
+              <span>ส่งงานหน่วย {unitId} (บันทึกคะแนน & เปิดแนวคำตอบ)</span>
+            </button>
+          ) : (
+            <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-300 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-black text-emerald-950 text-base">
+                  ✓ ผลการประเมินชิ้นงาน: {state.firstEvaluation?.totalScore ?? existingSubmission?.totalScore ?? 0} / 10 คะแนน
                 </div>
-
-                {state.firstEvaluation?.feedbacks.map(fb => (
-                  <div
-                    key={fb.criterionId}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      background: '#FFFFFF',
-                      border: '1px solid #BBF7D0',
-                      fontSize: '0.85rem'
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, color: '#0F172A' }}>
-                      {fb.title}: {fb.score} / {fb.maxScore} คะแนน
-                    </div>
-                    <div style={{ color: '#334155', marginTop: '2px' }}>{fb.comment}</div>
-                  </div>
-                ))}
-
-                {/* Revealed Model Answer & Must-Catch Guide */}
-                <div
-                  style={{
-                    padding: '14px',
-                    borderRadius: '10px',
-                    background: '#EFF6FF',
-                    border: '1px solid #93C5FD',
-                    fontSize: '0.86rem',
-                    color: '#1E3A8A'
-                  }}
-                >
-                  <strong style={{ display: 'block', marginBottom: '6px' }}>
-                    🔑 แนวคำตอบและจุดที่ต้องจับ (เปิดให้เทียบหลังส่งงาน):
-                  </strong>
-                  {activeRoleSequence ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {activeRoleSequence.messages.map(m => (
-                        <div key={m.index}>
-                          <div>
-                            <strong>ข้อความที่ {m.index} แนวคำตอบที่ดี:</strong> {m.goodAnswerGuide}
-                          </div>
-                          <div style={{ color: '#1D4ED8', fontSize: '0.82rem' }}>จุดที่ต้องจับ: {m.mustCatch}</div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <strong>แนวคำตอบที่ดีของเหตุการณ์แทรก:</strong> {blueprint.step4.injectedEvent.goodResponseGuide}
-                      </div>
-                      <div style={{ marginTop: '4px', color: '#B91C1C' }}>
-                        <strong>สิ่งที่ควรหลีกเลี่ยง:</strong> {blueprint.step4.injectedEvent.avoidGuide}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* 5.3 Revise Once & Export A4 PDF */}
-                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveStage('step4')}
-                    style={{
-                      padding: '10px 16px',
-                      borderRadius: '10px',
-                      border: '1px solid #2563EB',
-                      background: '#FFFFFF',
-                      color: '#2563EB',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer"
                   >
-                    ✎ ขั้น 5.3: กลับไปปรับแก้แผน 1 ครั้ง
+                    ✎ ปรับแก้แผน
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveRevisionForPdf}
-                    className="btn-primary"
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: '10px',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px'
-                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <FileText size={16} />
-                    <span>ดาวน์โหลดชิ้นงานฉบับแก้เป็น PDF (A4)</span>
+                    <Printer className="w-3.5 h-3.5 text-emerald-400" /> ดาวน์โหลด PDF (A4)
                   </button>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Special Course-Wide 10-Unit Summary Dashboard for Unit 4.2 */}
-          {blueprint.step5.isFinalCourseUnit && (
-            <div
-              style={{
-                padding: '20px',
-                borderRadius: '16px',
-                background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
-                color: '#FFFFFF'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                <Trophy size={22} color="#FBBF24" />
-                <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>
-                  ตารางสรุปผลรวมทั้งหลักสูตร 10 หน่วย (เกณฑ์ผ่านหลักสูตร: ครบ 10 หน่วย และได้คะแนนรูบริกรวม ≥ 80 / 100)
-                </h4>
-              </div>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.2)', textAlign: 'left' }}>
-                      <th style={{ padding: '8px' }}>หน่วย</th>
-                      <th style={{ padding: '8px' }}>คะแนนชิ้นงาน (เต็ม 10)</th>
-                      <th style={{ padding: '8px' }}>แบบวัดก่อนเรียน (เต็ม 9)</th>
-                      <th style={{ padding: '8px' }}>แบบวัดหลังเรียน (เต็ม 9)</th>
-                      <th style={{ padding: '8px' }}>พัฒนาการ (Δ)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {courseWideSummaryRows.map(row => {
-                      const delta =
-                        row.preScore !== null && row.postScore !== null ? row.postScore - row.preScore : null;
-                      return (
-                        <tr key={row.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                          <td style={{ padding: '8px', fontWeight: 600 }}>{row.title}</td>
-                          <td style={{ padding: '8px' }}>
-                            {row.rubricScore !== null ? `${row.rubricScore} / 10` : 'รอส่งงาน'}
-                          </td>
-                          <td style={{ padding: '8px' }}>{row.preScore !== null ? `${row.preScore} / 9` : '-'}</td>
-                          <td style={{ padding: '8px' }}>{row.postScore !== null ? `${row.postScore} / 9` : '-'}</td>
-                          <td style={{ padding: '8px', color: delta !== null && delta >= 0 ? '#4ADE80' : '#F87171' }}>
-                            {delta !== null ? (delta >= 0 ? `+${delta}` : `${delta}`) : '-'}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+              {state.firstEvaluation && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {state.firstEvaluation.feedbacks.map(fb => (
+                    <div key={fb.criterionId} className="p-3 rounded-xl bg-white border border-emerald-200/80 text-xs">
+                      <div className="font-extrabold text-slate-900">
+                        {fb.title}: {fb.score}/{fb.maxScore}
+                      </div>
+                      <div className="text-slate-600 mt-0.5">{fb.comment}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Collapsible Model Answer */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowModelAnswer(prev => !prev)}
+                  className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-white border border-sky-200 text-xs font-extrabold text-sky-900 hover:bg-sky-50 cursor-pointer transition"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-sky-600" />
+                    ดูแนวคำตอบและจุดที่ต้องจับ (เปรียบเทียบหลังส่งงาน)
+                  </span>
+                  {showModelAnswer ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </button>
+                {showModelAnswer && (
+                  <div className="mt-2 p-4 rounded-xl bg-sky-50/70 border border-sky-200 text-xs text-slate-800 space-y-2 animate-fade-in">
+                    {activeRoleSequence ? (
+                      activeRoleSequence.messages.map(m => (
+                        <div key={m.index}>
+                          <div><strong>ข้อความที่ {m.index}:</strong> {m.goodAnswerGuide}</div>
+                          <div className="text-sky-800">จุดที่ต้องจับ: {m.mustCatch}</div>
+                        </div>
+                      ))
+                    ) : (
+                      <>
+                        <div><strong>แนวคำตอบที่ดี:</strong> {blueprint.step4.injectedEvent.goodResponseGuide}</div>
+                        <div className="text-rose-700"><strong>สิ่งที่ควรหลีกเลี่ยง:</strong> {blueprint.step4.injectedEvent.avoidGuide}</div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
 
-          {/* 5.4 Reflection & Post-Confidence */}
-          <div
-            style={{
-              padding: '18px',
-              borderRadius: '14px',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px'
-            }}
-          >
-            <strong style={{ color: '#0F172A' }}>ขั้น 5.4: สะท้อนคิด 2 ข้อ และประเมินความมั่นใจหลังเรียน</strong>
-
-            {state.step1ChoiceId && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  background: '#EFF6FF',
-                  fontSize: '0.84rem',
-                  color: '#1E3A8A'
-                }}
-              >
-                <div>
-                  <strong>คำตอบตั้งต้นของท่านในขั้นที่ 1:</strong>{' '}
-                  {blueprint.step1.options.find(o => o.id === state.step1ChoiceId)?.label}
+          {/* Special Course-Wide 10-Unit + 4-Module Summary for Unit 4.2 */}
+          {blueprint.step5.isFinalCourseUnit && (
+            <div className="p-5 rounded-2xl bg-slate-900 text-white space-y-4">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
+                <h4 className="text-sm sm:text-base font-extrabold">
+                  สรุปผลรวมทั้งหลักสูตร (10 ชิ้นงาน + แบบวัด 4 โมดูล)
+                </h4>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="bg-white/10 rounded-xl p-3 space-y-1.5">
+                  <div className="font-bold text-amber-300">คะแนนชิ้นงาน 10 หน่วย (เกณฑ์ผ่าน ≥ 80/100)</div>
+                  {courseWideSummaryRows.map(row => (
+                    <div key={row.id} className="flex justify-between border-b border-white/10 pb-1 last:border-none">
+                      <span className="truncate pr-2">{row.title}</span>
+                      <span className="font-bold shrink-0">{row.rubricScore !== null ? `${row.rubricScore}/10` : '-'}</span>
+                    </div>
+                  ))}
                 </div>
-                <div style={{ marginTop: '2px' }}>
-                  <strong>ข้อคิดสะท้อน:</strong>{' '}
-                  {blueprint.step1.options.find(o => o.id === state.step1ChoiceId)?.reflectionInStep5}
+                <div className="bg-white/10 rounded-xl p-3 space-y-1.5">
+                  <div className="font-bold text-emerald-300">พัฒนาการแบบวัดประจำ 4 โมดูล (เต็ม 6/โมดูล)</div>
+                  {moduleSjtSummaryRows.map(row => {
+                    const delta = row.preScore !== null && row.postScore !== null ? row.postScore - row.preScore : null;
+                    return (
+                      <div key={row.moduleNumber} className="flex justify-between border-b border-white/10 pb-1.5 last:border-none">
+                        <span>Mod {row.moduleNumber}: {row.title}</span>
+                        <span className="font-bold shrink-0">
+                          {row.preScore !== null ? row.preScore : '-'} → {row.postScore !== null ? row.postScore : '-'}
+                          {delta !== null && (
+                            <span className={delta >= 0 ? ' text-emerald-400' : ' text-rose-300'}>
+                              {' '}({delta >= 0 ? `+${delta}` : delta})
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            )}
+            </div>
+          )}
+
+          {/* 5.4 Reflection (Both prompts preserved) & Post-Confidence */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
+            <div className="text-xs sm:text-sm font-extrabold text-slate-900">
+              2. บันทึกสะท้อนคิด 2 ข้อ & ความมั่นใจหลังเรียน
+            </div>
 
             {crossUnit4_1Vision && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  background: '#F0FDF4',
-                  fontSize: '0.84rem',
-                  color: '#166534'
-                }}
-              >
-                <strong>วิสัยทัศน์ดิจิทัลที่ท่านร่างไว้ในหน่วย 4.1:</strong> “{crossUnit4_1Vision}”
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                <strong>วิสัยทัศน์ดิจิทัลจากหน่วย 4.1:</strong> “{crossUnit4_1Vision}”
               </div>
             )}
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, marginBottom: '4px' }}>
-                {blueprint.step5.reflectionPrompt1}
-              </label>
-              <textarea
-                rows={2}
-                value={state.reflection1}
-                onChange={e => setState(prev => ({ ...prev, reflection1: e.target.value }))}
-                placeholder="พิมพ์บันทึกสะท้อนคิดข้อที่ 1..."
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, marginBottom: '4px' }}>
-                {blueprint.step5.reflectionPrompt2}
-              </label>
-              <textarea
-                rows={2}
-                value={state.reflection2}
-                onChange={e => setState(prev => ({ ...prev, reflection2: e.target.value }))}
-                placeholder="พิมพ์บันทึกสะท้อนคิดข้อที่ 2..."
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
-              />
-            </div>
-
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: '8px' }}>
-                ให้คะแนนความมั่นใจหลังเรียน (1–5) {state.preConfidence > 0 ? `[ก่อนเรียน: ระดับ ${state.preConfidence}]` : ''}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">{blueprint.step5.reflectionPrompt1}</label>
+                <textarea
+                  rows={2}
+                  value={state.reflection1}
+                  onChange={e => setState(prev => ({ ...prev, reflection1: e.target.value }))}
+                  placeholder="พิมพ์บันทึกสะท้อนคิดข้อที่ 1..."
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm"
+                />
               </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div>
+                <label className="block text-xs font-bold text-slate-800 mb-1">{blueprint.step5.reflectionPrompt2}</label>
+                <textarea
+                  rows={2}
+                  value={state.reflection2}
+                  onChange={e => setState(prev => ({ ...prev, reflection2: e.target.value }))}
+                  placeholder="พิมพ์บันทึกสะท้อนคิดข้อที่ 2..."
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-bold text-slate-800 mb-2">
+                ความมั่นใจหลังเรียน (1–5) {state.preConfidence > 0 ? `[ก่อนเรียน: ระดับ ${state.preConfidence}]` : ''}
+              </div>
+              <div className="flex flex-wrap gap-2">
                 {[1, 2, 3, 4, 5].map(val => (
                   <button
                     key={val}
                     type="button"
                     onClick={() => setState(prev => ({ ...prev, postConfidence: val }))}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '10px',
-                      border: state.postConfidence === val ? '2px solid #16A34A' : '1px solid #CBD5E1',
-                      background: state.postConfidence === val ? '#16A34A' : '#FFFFFF',
-                      color: state.postConfidence === val ? '#FFFFFF' : '#334155',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className={`px-4 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                      state.postConfidence === val
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
                   >
                     ระดับ {val}
                   </button>
@@ -2125,265 +1454,37 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <button
+              type="button"
               onClick={() => setActiveStage('step4')}
-              style={{ padding: '10px 16px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', cursor: 'pointer' }}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
             >
-              ← ย้อนกลับขั้นที่ 4
+              <ChevronLeft className="w-4 h-4" /> ขั้นที่ 4
             </button>
-            <button
-              onClick={() => setActiveStage('posttest')}
-              className="btn-primary"
-              style={{ padding: '10px 20px', borderRadius: '10px', fontWeight: 700 }}
-            >
-              ไปทำแบบวัดหลังเรียน (8 นาที) →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          STAGE 6: POST-TEST (แบบวัดหลังเรียน 8 นาที + เฉลยคู่ขนาน ก/ข)
-         ===================================================================== */}
-      {activeStage === 'posttest' && (
-        <div className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
-            <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
-              หลังจบ: แบบวัดหลังเรียน (ฉบับ {postFormCode === 'A' ? 'ก' : 'ข'} — คู่ขนานกับฉบับก่อนเรียน) เวลา 8 นาที
-            </h4>
-            <p style={{ margin: '6px 0 0 0', fontSize: '0.88rem', color: '#475569' }}>
-              เมื่อส่งแบบวัดหลังเรียนแล้ว ระบบจะแสดงตารางเปรียบเทียบคะแนนก่อน–หลังเรียนรายจุดประสงค์ พร้อมเฉลยและคำอธิบายตัวลวงครบทั้งฉบับ ก และฉบับ ข
-            </p>
-          </div>
-
-          {postFormQuestions.map((q, idx) => {
-            const showScenarioHeader =
-              idx === 0 || postFormQuestions[idx - 1].scenarioTitle !== q.scenarioTitle;
-            return (
-              <div key={q.number} style={{ marginBottom: '12px' }}>
-                {showScenarioHeader && (
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '12px',
-                      background: '#F8FAFC',
-                      borderLeft: '4px solid #16A34A',
-                      marginBottom: '12px'
-                    }}
-                  >
-                    <div style={{ fontWeight: 800, color: '#14532D', fontSize: '0.95rem', marginBottom: '4px' }}>
-                      {q.scenarioTitle}
-                    </div>
-                    <div style={{ fontSize: '0.88rem', color: '#334155', whiteSpace: 'pre-line', lineHeight: 1.6 }}>
-                      {q.scenarioContext}
-                    </div>
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    padding: '16px',
-                    borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    background: '#FFFFFF'
-                  }}
+            <div className="flex items-center gap-2">
+              {onBackToDashboard && (
+                <button
+                  type="button"
+                  onClick={onBackToDashboard}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer"
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
-                    <strong style={{ color: '#0F172A', fontSize: '0.94rem' }}>{q.questionText}</strong>
-                    <span style={{ fontSize: '0.76rem', color: '#64748B', whiteSpace: 'nowrap' }}>
-                      จุดประสงค์ที่ {q.objectiveIndex} ({q.maxScore} คะแนน)
-                    </span>
-                  </div>
-
-                  {q.type === 'mcq' && q.options ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {q.options.map(opt => {
-                        const selected = state.posttestMcqAnswers[q.number] === opt.label;
-                        return (
-                          <label
-                            key={opt.label}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              gap: '10px',
-                              padding: '10px 12px',
-                              borderRadius: '10px',
-                              border: selected ? '2px solid #16A34A' : '1px solid #CBD5E1',
-                              background: selected ? '#F0FDF4' : '#FFFFFF',
-                              cursor: state.posttestSubmitted ? 'default' : 'pointer',
-                              fontSize: '0.88rem'
-                            }}
-                          >
-                            <input
-                              type="radio"
-                              name={`post_q_${q.number}`}
-                              disabled={state.posttestSubmitted}
-                              checked={selected}
-                              onChange={() =>
-                                setState(prev => ({
-                                  ...prev,
-                                  posttestMcqAnswers: { ...prev.posttestMcqAnswers, [q.number]: opt.label }
-                                }))
-                              }
-                              style={{ marginTop: '3px' }}
-                            />
-                            <span>
-                              <strong>{opt.label}.</strong> {opt.text}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <textarea
-                      rows={3}
-                      disabled={state.posttestSubmitted}
-                      value={state.posttestWrittenAnswer}
-                      onChange={e => setState(prev => ({ ...prev, posttestWrittenAnswer: e.target.value }))}
-                      placeholder="พิมพ์คำตอบของท่าน (ไม่เกิน 2–3 บรรทัด)..."
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: '1px solid #CBD5E1',
-                        fontSize: '0.9rem'
-                      }}
-                    />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {!state.posttestSubmitted ? (
-            <button
-              onClick={handlePosttestSubmit}
-              className="btn-primary"
-              style={{
-                width: '100%',
-                padding: '14px',
-                borderRadius: '12px',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              <Award size={18} />
-              <span>ส่งแบบวัดหลังเรียน และดูผลเปรียบเทียบก่อน–หลังเรียนพร้อมเฉลย</span>
-            </button>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* Pre vs Post Summary Table */}
-              <div
-                style={{
-                  padding: '18px',
-                  borderRadius: '14px',
-                  background: '#F0FDF4',
-                  border: '2px solid #22C55E'
-                }}
-              >
-                <strong style={{ color: '#14532D', fontSize: '1.05rem', display: 'block', marginBottom: '10px' }}>
-                  📊 สรุปผลเปรียบเทียบคะแนนก่อนเรียนและหลังเรียน ({blueprint.title})
-                </strong>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
-                  <div style={{ padding: '12px', borderRadius: '10px', background: '#FFFFFF' }}>
-                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>ก่อนเรียน (ฉบับ {state.assignedPreForm === 'A' ? 'ก' : 'ข'})</div>
-                    <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0F172A' }}>{state.pretestScore} / 9</div>
-                  </div>
-                  <div style={{ padding: '12px', borderRadius: '10px', background: '#FFFFFF' }}>
-                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>หลังเรียน (ฉบับ {postFormCode === 'A' ? 'ก' : 'ข'})</div>
-                    <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#16A34A' }}>{state.posttestScore} / 9</div>
-                  </div>
-                  <div style={{ padding: '12px', borderRadius: '10px', background: '#FFFFFF' }}>
-                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>ความก้าวหน้า (SJT Gain)</div>
-                    <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#2563EB' }}>
-                      {state.posttestScore - state.pretestScore >= 0
-                        ? `+${state.posttestScore - state.pretestScore}`
-                        : state.posttestScore - state.pretestScore}{' '}
-                      คะแนน
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Parallel Answer Key Table (Form A & Form B) */}
-              <div
-                style={{
-                  padding: '18px',
-                  borderRadius: '14px',
-                  background: '#F8FAFC',
-                  border: '1px solid #CBD5E1'
-                }}
-              >
-                <strong style={{ color: '#0F172A', display: 'block', marginBottom: '12px' }}>
-                  📖 เฉลยและคำอธิบายตัวลวงคู่ขนาน (ครบทั้งฉบับ ก และฉบับ ข)
-                </strong>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {blueprint.sjtFormA.map((qa, i) => {
-                    const qb = blueprint.sjtFormB[i];
-                    return (
-                      <div
-                        key={qa.number}
-                        style={{
-                          padding: '12px',
-                          borderRadius: '10px',
-                          background: '#FFFFFF',
-                          border: '1px solid #E2E8F0',
-                          fontSize: '0.84rem'
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, color: '#1E3A8A', marginBottom: '4px' }}>
-                          ข้อ {qa.number} (จุดประสงค์ที่ {qa.objectiveIndex}): {qa.skillMeasured}
-                        </div>
-                        <div style={{ marginBottom: '4px' }}>
-                          <strong>ฉบับ ก {qa.correctLabel ? `(เฉลย ${qa.correctLabel})` : '(ข้อเขียน 3 คะแนน)'}:</strong>{' '}
-                          {qa.explanation} <span style={{ color: '#64748B' }}>({qa.distractorNote})</span>
-                        </div>
-                        {qb && (
-                          <div>
-                            <strong>ฉบับ ข {qb.correctLabel ? `(เฉลย ${qb.correctLabel})` : '(ข้อเขียน 3 คะแนน)'}:</strong>{' '}
-                            {qb.explanation} <span style={{ color: '#64748B' }}>({qb.distractorNote})</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px' }}>
-                  {onBackToDashboard && (
-                    <button
-                      type="button"
-                      onClick={onBackToDashboard}
-                      style={{
-                        padding: '10px 16px',
-                        borderRadius: '10px',
-                        border: '1px solid #CBD5E1',
-                        background: '#FFFFFF',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      กลับหน้าแดชบอร์ด
-                    </button>
-                  )}
-                  {onNextUnit && (
-                    <button
-                      type="button"
-                      onClick={onNextUnit}
-                      className="btn-primary"
-                      style={{ padding: '10px 20px', borderRadius: '10px', fontWeight: 700 }}
-                    >
-                      ไปหน่วยถัดไป →
-                    </button>
-                  )}
-                </div>
-              </div>
+                  กลับแดชบอร์ด
+                </button>
+              )}
+              {onNextUnit && (
+                <button
+                  type="button"
+                  disabled={!state.firstSubmitted}
+                  onClick={onNextUnit}
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                >
+                  <span>{nextUnitLabel || 'ไปหน่วยถัดไป'}</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
-          )}
+          </div>
         </div>
       )}
 
