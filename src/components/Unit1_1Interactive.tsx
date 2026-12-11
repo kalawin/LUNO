@@ -582,7 +582,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
                 </div>
                 <div>
                   <div className="text-[11px] font-bold text-amber-300">แจ้งเตือนด่วนจาก สพป.</div>
-                  <div className="text-sm font-extrabold text-white">เรื่อง D (ฝึก): {SCENARIO_D_PRACTICE.shortLine}</div>
+                  <div className="text-sm font-extrabold text-white">เรื่อง : {SCENARIO_D_PRACTICE.shortLine}</div>
                 </div>
               </div>
               <div className="bg-rose-500/20 border border-rose-400/40 rounded-xl px-3 py-1.5 text-xs font-black text-rose-200 flex items-center gap-1.5">
