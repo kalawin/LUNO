@@ -56,19 +56,22 @@ export function printElementById(
         <title>${printTitle}</title>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
         ${stylesHtml}
         <style>
           @page {
             size: A4 ${orientation};
             margin: ${pageMargin};
           }
+          html {
+            font-size: 14px !important;
+          }
           html, body {
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
             color: #0f172a !important;
-            font-family: 'Prompt', 'Plus Jakarta Sans', sans-serif !important;
+            font-family: 'Sarabun', 'TH Sarabun New', 'TH SarabunPSK', sans-serif !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
             width: 100% !important;

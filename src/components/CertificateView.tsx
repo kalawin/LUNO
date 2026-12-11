@@ -93,11 +93,11 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
             y: {
               beginAtZero: true,
               max: maxPost,
-              ticks: { stepSize: 2, color: '#64748b', font: { family: 'Prompt, sans-serif' } },
+              ticks: { stepSize: 2, color: '#64748b', font: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif' } },
               grid: { color: '#f1f5f9' }
             },
             x: {
-              ticks: { color: '#334155', font: { family: 'Prompt, sans-serif', weight: 'bold' } },
+              ticks: { color: '#334155', font: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif', weight: 'bold' } },
               grid: { display: false }
             }
           },
@@ -107,8 +107,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
               backgroundColor: '#0f172a',
               padding: 10,
               cornerRadius: 10,
-              titleFont: { family: 'Prompt, sans-serif' },
-              bodyFont: { family: 'Prompt, sans-serif' }
+              titleFont: { size: 14, family: 'Sarabun, "TH Sarabun New", sans-serif' },
+              bodyFont: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif' }
             }
           }
         }
@@ -152,7 +152,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
             r: {
               angleLines: { color: '#e2e8f0' },
               grid: { color: '#e2e8f0' },
-              pointLabels: { color: '#334155', font: { size: 12, family: 'Prompt, sans-serif', weight: 'bold' } },
+              pointLabels: { color: '#334155', font: { size: 14, family: 'Sarabun, "TH Sarabun New", sans-serif', weight: 'bold' } },
               ticks: { backdropColor: 'transparent', color: '#64748b', stepSize: 20 },
               min: 0,
               max: 100
@@ -164,8 +164,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
               backgroundColor: '#0f172a',
               padding: 10,
               cornerRadius: 10,
-              titleFont: { family: 'Prompt, sans-serif' },
-              bodyFont: { family: 'Prompt, sans-serif' }
+              titleFont: { size: 14, family: 'Sarabun, "TH Sarabun New", sans-serif' },
+              bodyFont: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif' }
             }
           }
         }
