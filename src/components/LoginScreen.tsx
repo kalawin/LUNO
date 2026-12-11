@@ -5,17 +5,36 @@ import { motion } from 'framer-motion';
 import { SoundService } from '../services/audio';
 import { ApiService } from '../services/api';
 import { CurriculumModal } from './CurriculumModal';
+import { verifyAdminPasscode } from '../utils/adminMode';
 
 interface LoginScreenProps {
   onLogin: (profile: UserProfile) => void;
+  onEnterAdminMode?: () => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onEnterAdminMode }) => {
   const [firstname, setFirstname] = useState('');
   const [lastname, setLastname] = useState('');
   const [school, setSchool] = useState('');
   const [error, setError] = useState('');
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
+  const [secretTapCount, setSecretTapCount] = useState(0);
+
+  const handleSecretBadgeTap = () => {
+    if (!onEnterAdminMode) return;
+    const next = secretTapCount + 1;
+    if (next >= 5) {
+      setSecretTapCount(0);
+      const code = prompt('🔐 กรอกรหัสผ่านผู้ดูแลระบบ / ผู้ตรวจสอบหลักสูตร:');
+      if (code && verifyAdminPasscode(code)) {
+        onEnterAdminMode();
+      } else if (code !== null) {
+        alert('รหัสผ่านไม่ถูกต้อง');
+      }
+    } else {
+      setSecretTapCount(next);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +101,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.1 }}
-            className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs sm:text-sm font-semibold mb-4 shadow-2xs"
+            onClick={handleSecretBadgeTap}
+            className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs sm:text-sm font-semibold mb-4 shadow-2xs select-none"
           >
             <BadgeCheck className="w-4 h-4 text-emerald-600" />
             <span>โปรแกรมพัฒนาสมรรถนะแบบไม่ผูกเวลา (Self-Paced)</span>

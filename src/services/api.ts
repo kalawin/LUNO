@@ -1,4 +1,5 @@
 import type { UserProfile, UserProgress, StepId, UnitSubmission } from '../types';
+import { isAdminModeActive } from '../utils/adminMode';
 
 // URL ของ Google Apps Script Web App ที่เชื่อมต่อกับ Google Sheet ใหม่ของ Luno
 const DEFAULT_GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxFx_OGc4YO8XFu-KVh0toM4Lse0pwcCttTeEXTwc3XbF11DljJ8NrbqHiDZxo3KxUM/exec"; 
@@ -275,6 +276,10 @@ export class ApiService {
 
   // ส่งข้อมูลเข้า GAS ด้วย JSONP Script Injection (เสถียรที่สุด ข้าม CORS 100%)
   private static sendJsonp(params: { action?: string; sheetName?: string; data: any }): Promise<any> {
+    if (isAdminModeActive()) {
+      console.info(`[Luno Admin Mode] Skipped Google Sheets sync (${params.action || 'saveProgress'})`);
+      return Promise.resolve({ status: 'admin_skipped' });
+    }
     return new Promise((resolve) => {
       const baseUrl = this.getGasUrl();
       if (!baseUrl) {

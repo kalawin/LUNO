@@ -15,11 +15,19 @@ import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 
 interface Props {
   onPassLevel: () => void;
   onBackToDashboard?: () => void;
+  adminUnlocked?: boolean;
+  initialTab?: string;
 }
 
 type Mod2Tab = 'pretest' | '2.1' | '2.2' | '2.3' | 'posttest';
+const VALID_MOD2_TABS: Mod2Tab[] = ['pretest', '2.1', '2.2', '2.3', 'posttest'];
 
-export const Level2Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashboard }) => {
+export const Level2Interactive: React.FC<Props> = ({
+  onPassLevel,
+  onBackToDashboard,
+  adminUnlocked = false,
+  initialTab
+}) => {
   const [profile] = useState<UserProfile | null>(() => ApiService.getLocalProfile());
   const userKey = profile?.id || profile?.name || 'guest';
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
@@ -41,6 +49,9 @@ export const Level2Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
   const allCompleted = allUnitsDone && sjtResult.postSubmitted;
 
   const [activeTab, setActiveTab] = useState<Mod2Tab>(() => {
+    if (initialTab && VALID_MOD2_TABS.includes(initialTab as Mod2Tab)) {
+      return initialTab as Mod2Tab;
+    }
     if (!sjtResult.preSubmitted && !submissions['2.1']) return 'pretest';
     if (!submissions['2.1']) return '2.1';
     if (!submissions['2.2']) return '2.2';
@@ -88,7 +99,7 @@ export const Level2Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
       tag: 'หน่วย 2.1',
       title: 'โค้ชครูด้วยเทคโนโลยี',
       done: isCompleted2_1,
-      locked: !preUnlocked,
+      locked: !adminUnlocked && !preUnlocked,
       lockMsg: 'กรุณาทำแบบวัดก่อนเรียน Module 2 (6 ข้อ) ก่อนเริ่มหน่วย 2.1 ครับ',
       scoreText: isCompleted2_1 ? `${submissions['2.1']?.totalScore}/10` : undefined
     },
@@ -97,7 +108,7 @@ export const Level2Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
       tag: 'หน่วย 2.2',
       title: 'สภาพแวดล้อมดิจิทัล',
       done: isCompleted2_2,
-      locked: !isCompleted2_1,
+      locked: !adminUnlocked && !isCompleted2_1,
       lockMsg: 'กรุณาส่งงานหน่วย 2.1 ให้เรียบร้อยก่อนเข้าสู่หน่วย 2.2 ครับ',
       scoreText: isCompleted2_2 ? `${submissions['2.2']?.totalScore}/10` : undefined
     },
@@ -106,7 +117,7 @@ export const Level2Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
       tag: 'หน่วย 2.3',
       title: 'วัดและประเมินผล',
       done: isCompleted2_3,
-      locked: !isCompleted2_2,
+      locked: !adminUnlocked && !isCompleted2_2,
       lockMsg: 'กรุณาส่งงานหน่วย 2.2 ให้เรียบร้อยก่อนเข้าสู่หน่วย 2.3 ครับ',
       scoreText: isCompleted2_3 ? `${submissions['2.3']?.totalScore}/10` : undefined
     },
@@ -115,7 +126,7 @@ export const Level2Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
       tag: 'หลังเรียน • 6 ข้อ',
       title: 'แบบวัดหลังเรียน',
       done: sjtResult.postSubmitted,
-      locked: !allUnitsDone,
+      locked: !adminUnlocked && !allUnitsDone,
       lockMsg: 'กรุณาทำครบทั้ง 3 หน่วย (2.1–2.3) ก่อนทำแบบวัดหลังเรียน Module 2 ครับ',
       scoreText: sjtResult.postSubmitted ? `${sjtResult.postScore}/6` : undefined
     }

@@ -17,10 +17,11 @@ import { CurriculumModal } from './CurriculumModal';
 interface DashboardFlowProps {
   progress: UserProgress;
   profile: UserProfile | null;
+  adminUnlocked?: boolean;
   onSelectStep: (step: StepId) => void;
 }
 
-export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile, onSelectStep }) => {
+export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile, adminUnlocked = false, onSelectStep }) => {
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
   const [courseFilter, setCourseFilter] = useState<'ongoing' | 'completed'>('ongoing');
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,9 +48,9 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
 
   // ตรวจสอบเงื่อนไขการปลดล็อกแต่ละ Module (เข้าเรียนและทำแบบวัดก่อน-หลังเรียนประจำหน่วยได้ทันทีตั้งแต่ Module 1)
   const isM1Unlocked = true;
-  const isM2Unlocked = m1Done === 3;
-  const isM3Unlocked = isM2Unlocked && m2Done === 3;
-  const isM4Unlocked = isM3Unlocked && m3Done === 2;
+  const isM2Unlocked = adminUnlocked || m1Done === 3;
+  const isM3Unlocked = adminUnlocked || (isM2Unlocked && m2Done === 3);
+  const isM4Unlocked = adminUnlocked || (isM3Unlocked && m3Done === 2);
 
   const modules = [
     {

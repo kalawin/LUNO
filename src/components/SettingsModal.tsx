@@ -1,14 +1,23 @@
 import React, { useState } from 'react';
 import { ApiService } from '../services/api';
-import { Database, X, CheckCircle2, ExternalLink } from 'lucide-react';
+import { verifyAdminPasscode } from '../utils/adminMode';
+import { Database, X, CheckCircle2, ExternalLink, ShieldCheck } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onResetProgress: () => void;
+  isAdminMode?: boolean;
+  onEnterAdminMode?: () => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onResetProgress }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  onClose,
+  onResetProgress,
+  isAdminMode = false,
+  onEnterAdminMode
+}) => {
   const [gasUrl, setGasUrl] = useState(ApiService.getGasUrl());
   const [savedStatus, setSavedStatus] = useState(false);
 
@@ -84,6 +93,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, o
               <ExternalLink className="w-3 h-3" />
             </a>
           </div>
+
+          {onEnterAdminMode && !isAdminMode && (
+            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-slate-600">
+                <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0" />
+                <span>สำหรับผู้ดูแลระบบ / ผู้ทรงคุณวุฒิ</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const code = prompt('🔐 กรอกรหัสผ่านผู้ดูแลระบบ:');
+                  if (code && verifyAdminPasscode(code)) {
+                    onEnterAdminMode();
+                    onClose();
+                  } else if (code !== null) {
+                    alert('รหัสผ่านไม่ถูกต้อง');
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold cursor-pointer"
+              >
+                ปลดล็อกตรวจระบบ
+              </button>
+            </div>
+          )}
 
           {savedStatus && (
             <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-2">

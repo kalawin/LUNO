@@ -14,16 +14,64 @@ import { SettingsModal } from './components/SettingsModal';
 import { CurriculumModal } from './components/CurriculumModal';
 import { Sidebar } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
+import { AdminQuickBar } from './components/AdminQuickBar';
+import {
+  detectAndEnableAdminFromUrl,
+  enableAdminMode,
+  disableAdminMode,
+  createAdminProfile
+} from './utils/adminMode';
 import { Menu, X, ArrowLeft, User as UserIcon } from 'lucide-react';
 
 export function App() {
-  const [profile, setProfile] = useState<UserProfile | null>(() => ApiService.getLocalProfile());
+  const [adminMode, setAdminMode] = useState<boolean>(() => detectAndEnableAdminFromUrl());
+  const [adminBypassLocks, setAdminBypassLocks] = useState<boolean>(true);
+  const [jumpTarget, setJumpTarget] = useState<{ tab?: string; key: number }>({ key: 0 });
+  const [profile, setProfile] = useState<UserProfile | null>(() => {
+    const existing = ApiService.getLocalProfile();
+    if (existing) return existing;
+    return detectAndEnableAdminFromUrl() ? createAdminProfile() : null;
+  });
   const [progress, setProgress] = useState<UserProgress>(() => ApiService.getLocalProgress());
   const [activeView, setActiveView] = useState<'flow' | 'step'>('flow');
   const [showSettings, setShowSettings] = useState(false);
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
   const [isMobileLeftOpen, setIsMobileLeftOpen] = useState(false);
   const [isMobileRightOpen, setIsMobileRightOpen] = useState(false);
+
+  const effectiveAdminUnlocked = adminMode && adminBypassLocks;
+
+  const handleEnterAdminMode = () => {
+    enableAdminMode();
+    setAdminMode(true);
+    setAdminBypassLocks(true);
+    if (!profile) {
+      setProfile(createAdminProfile());
+    }
+    setActiveView('flow');
+  };
+
+  const handleExitAdminMode = () => {
+    disableAdminMode();
+    setAdminMode(false);
+    setAdminBypassLocks(false);
+    if (profile?.id === 'ADMIN-PREVIEW') {
+      setProfile(null);
+    }
+    setActiveView('flow');
+  };
+
+  const handleAdminJump = (step: StepId | 'flow', targetTab?: string) => {
+    setIsMobileLeftOpen(false);
+    setIsMobileRightOpen(false);
+    if (step === 'flow') {
+      setActiveView('flow');
+      return;
+    }
+    setJumpTarget(prev => ({ tab: targetTab, key: prev.key + 1 }));
+    setProgress(prev => ({ ...prev, currentStep: step }));
+    setActiveView('step');
+  };
 
   useEffect(() => {
     if (profile) {
@@ -52,6 +100,8 @@ export function App() {
   // ออกจากระบบ
   const handleLogout = () => {
     if (confirm('ท่านต้องการออกจากระบบใช่หรือไม่? ข้อมูลการเรียนในเครื่องจะถูกรีเซ็ตสำหรับผู้ใช้งานคนถัดไป')) {
+      disableAdminMode();
+      setAdminMode(false);
       ApiService.clearSession();
       setProfile(null);
       setProgress({
@@ -69,6 +119,8 @@ export function App() {
   // รีเซ็ตข้อมูลทั้งหมด
   const handleResetProgress = () => {
     if (confirm('ยืนยันการรีเซ็ตข้อมูลหรือไม่? คะแนน ความก้าวหน้า และผลงานจะถูกล้างเพื่อเริ่มต้นใหม่')) {
+      disableAdminMode();
+      setAdminMode(false);
       ApiService.clearSession();
       setProfile(null);
       const initialProgress: UserProgress = {
@@ -143,6 +195,7 @@ export function App() {
 
   // ตรวจสอบสิทธิ์การเข้าถึงแต่ละด่านแบบขั้นบันได (Linear Progressive Guard)
   const isStepAccessible = (targetStep: StepId, currentProgress: UserProgress): boolean => {
+    if (effectiveAdminUnlocked) return true;
     const completedSteps = currentProgress.completedSteps || [];
     const completedUnits = currentProgress.completedUnits || [];
     const allTenUnitsDone = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2'].every(u =>
@@ -193,6 +246,7 @@ export function App() {
     }
 
     ApiService.saveLocalProgress({ currentStep: step });
+    setJumpTarget(prev => ({ tab: undefined, key: prev.key }));
     setProgress(prev => ({ ...prev, currentStep: step }));
     setActiveView('step');
   };
@@ -202,7 +256,7 @@ export function App() {
     return (
       <div className="min-h-screen bg-[#dce7eb] flex items-center justify-center p-3 sm:p-6 text-slate-800 font-sans selection:bg-teal-500 selection:text-white">
         <div className="w-full max-w-5xl bg-white rounded-[32px] sm:rounded-[40px] shadow-2xl border border-slate-200/70 p-6 sm:p-12 overflow-hidden">
-          <LoginScreen onLogin={handleLogin} />
+          <LoginScreen onLogin={handleLogin} onEnterAdminMode={handleEnterAdminMode} />
           
           <div className="text-center pt-8 border-t border-slate-100 mt-8 text-xs text-slate-400">
             <p className="font-semibold text-slate-600 mb-0.5">
@@ -217,6 +271,8 @@ export function App() {
           isOpen={showSettings}
           onClose={() => setShowSettings(false)}
           onResetProgress={handleResetProgress}
+          isAdminMode={adminMode}
+          onEnterAdminMode={handleEnterAdminMode}
         />
       </div>
     );
@@ -229,6 +285,7 @@ export function App() {
         <DashboardFlow
           progress={progress}
           profile={profile}
+          adminUnlocked={effectiveAdminUnlocked}
           onSelectStep={(step) => {
             handleNavigateStep(step);
           }}
@@ -249,7 +306,9 @@ export function App() {
       case 'level-1':
         return (
           <Level1Interactive
-            key={profile.id}
+            key={`${profile.id}-l1-${jumpTarget.key}`}
+            adminUnlocked={effectiveAdminUnlocked}
+            initialTab={jumpTarget.tab}
             onPassLevel={handleLevel1Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -258,7 +317,9 @@ export function App() {
       case 'level-2':
         return (
           <Level2Interactive
-            key={profile.id}
+            key={`${profile.id}-l2-${jumpTarget.key}`}
+            adminUnlocked={effectiveAdminUnlocked}
+            initialTab={jumpTarget.tab}
             onPassLevel={handleLevel2Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -267,7 +328,9 @@ export function App() {
       case 'level-3':
         return (
           <Level3Interactive
-            key={profile.id}
+            key={`${profile.id}-l3-${jumpTarget.key}`}
+            adminUnlocked={effectiveAdminUnlocked}
+            initialTab={jumpTarget.tab}
             onPassLevel={handleLevel3Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -276,7 +339,9 @@ export function App() {
       case 'level-4':
         return (
           <Level4Interactive
-            key={profile.id}
+            key={`${profile.id}-l4-${jumpTarget.key}`}
+            adminUnlocked={effectiveAdminUnlocked}
+            initialTab={jumpTarget.tab}
             onPassLevel={handleLevel4Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -299,20 +364,29 @@ export function App() {
           />
         );
 
-      case 'completed':
+      case 'completed': {
+        const certProgress: UserProgress = adminMode
+          ? {
+              ...progress,
+              certCode: progress.certCode || 'LUNO-PREVIEW-2026',
+              completionDate: progress.completionDate || 'ตัวอย่างสำหรับตรวจเกียรติบัตร'
+            }
+          : progress;
         return (
           <CertificateView
             profile={profile}
-            progress={progress}
+            progress={certProgress}
             onBackToDashboard={() => setActiveView('flow')}
           />
         );
+      }
 
       default:
         return (
           <DashboardFlow
             progress={progress}
             profile={profile}
+            adminUnlocked={effectiveAdminUnlocked}
             onSelectStep={(step) => {
               handleNavigateStep(step);
             }}
@@ -325,6 +399,17 @@ export function App() {
     <div className="min-h-screen bg-[#dce7eb] flex items-center justify-center p-2 sm:p-5 lg:p-7 text-slate-900 font-sans selection:bg-teal-500 selection:text-white">
       {/* Main Tablet Canvas Container (Matching the user's reference design) */}
       <div className="w-full max-w-[1560px] bg-white rounded-[28px] sm:rounded-[36px] lg:rounded-[40px] shadow-2xl shadow-slate-400/25 border border-slate-200/80 overflow-hidden flex flex-col h-[94vh] max-h-[1050px]">
+        {/* Admin / Reviewer Quick-Jump Bar (Visible ONLY in Admin Mode) */}
+        {adminMode && (
+          <AdminQuickBar
+            currentStep={progress.currentStep}
+            activeView={activeView}
+            bypassLocks={adminBypassLocks}
+            onToggleBypassLocks={() => setAdminBypassLocks(prev => !prev)}
+            onJumpTo={handleAdminJump}
+            onExitAdminMode={handleExitAdminMode}
+          />
+        )}
         
         {/* Mobile Header (Hidden on large screens) */}
         <header className="lg:hidden flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-white shrink-0 z-20">
@@ -374,6 +459,7 @@ export function App() {
               currentStep={progress.currentStep}
               activeView={activeView}
               progress={progress}
+              adminUnlocked={effectiveAdminUnlocked}
               onNavigate={handleNavigateStep}
               onOpenSettings={() => setShowSettings(true)}
               onLogout={handleLogout}
@@ -403,6 +489,7 @@ export function App() {
                     currentStep={progress.currentStep}
                     activeView={activeView}
                     progress={progress}
+                    adminUnlocked={effectiveAdminUnlocked}
                     onNavigate={handleNavigateStep}
                     onOpenSettings={() => {
                       setIsMobileLeftOpen(false);
@@ -508,6 +595,8 @@ export function App() {
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
         onResetProgress={handleResetProgress}
+        isAdminMode={adminMode}
+        onEnterAdminMode={handleEnterAdminMode}
       />
     </div>
   );

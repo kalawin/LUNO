@@ -26,6 +26,7 @@ import type { UserProfile, UnitSubmission } from '../types';
 import { UNITS_DATA } from '../data/modulesData';
 import { MODULE_SJT_TESTS, loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
 import { EvaluatorEngine, type UnitEvaluationResult } from '../utils/evaluatorEngine';
+import { UNIT_STAGE_VIDEOS } from '../data/unitVideosRegistry';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import {
   InteractiveUnitVideoCard,
@@ -78,19 +79,6 @@ interface PersistedUnitState {
 const PERSON_TITLE_REGEX = /(?:^|[\s,(])(นาย|นาง|นางสาว|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง)\s*[ก-ฮ]/;
 const BROAD_VISION_WORDS_REGEX = /(เป็นเลิศ|ก้าวไกล|ชั้นนำ|สู่สากล|มาตรฐานสากล)/;
 const WHY_NOT_QUESTION_REGEX = /(ทำไมไม่|ทำไมถึงไม่|ทำไมครูไม่)/;
-
-const UNIT_STAGE_VIDEOS: Record<string, { step1?: string; step2?: string; step3?: string }> = {
-  '1.2': {
-    step1: '/videos/unit1_2_step1.mp4',
-    step2: '/videos/unit1_2_step2.mp4',
-    step3: '/videos/unit1_2_step3.mp4'
-  },
-  '1.3': {
-    step1: '/videos/unit1_3_step1.mp4',
-    step2: '/videos/unit1_3_step2.mp4',
-    step3: '/videos/unit1_3_step3.mp4'
-  }
-};
 
 export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   blueprint,

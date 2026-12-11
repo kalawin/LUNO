@@ -11,11 +11,19 @@ import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 
 interface Props {
   onPassLevel: () => void;
   onBackToDashboard?: () => void;
+  adminUnlocked?: boolean;
+  initialTab?: string;
 }
 
 type Mod4Tab = 'pretest' | '4.1' | '4.2' | 'posttest';
+const VALID_MOD4_TABS: Mod4Tab[] = ['pretest', '4.1', '4.2', 'posttest'];
 
-export const Level4Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashboard }) => {
+export const Level4Interactive: React.FC<Props> = ({
+  onPassLevel,
+  onBackToDashboard,
+  adminUnlocked = false,
+  initialTab
+}) => {
   const [profile] = useState<UserProfile | null>(() => ApiService.getLocalProfile());
   const userKey = profile?.id || profile?.name || 'guest';
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
@@ -36,6 +44,9 @@ export const Level4Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
   const allCompleted = allUnitsDone && sjtResult.postSubmitted;
 
   const [activeTab, setActiveTab] = useState<Mod4Tab>(() => {
+    if (initialTab && VALID_MOD4_TABS.includes(initialTab as Mod4Tab)) {
+      return initialTab as Mod4Tab;
+    }
     if (!sjtResult.preSubmitted && !submissions['4.1']) return 'pretest';
     if (!submissions['4.1']) return '4.1';
     if (!submissions['4.2']) return '4.2';
@@ -75,43 +86,43 @@ export const Level4Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
     lockMsg: string;
     scoreText?: string;
   }[] = [
-    {
-      id: 'pretest',
-      tag: 'ก่อนเรียน • 6 ข้อ',
-      title: 'แบบวัดก่อนเรียน',
-      done: sjtResult.preSubmitted,
-      locked: false,
-      lockMsg: '',
-      scoreText: sjtResult.preSubmitted ? `${sjtResult.preScore}/6` : undefined
-    },
-    {
-      id: '4.1',
-      tag: 'หน่วย 4.1',
-      title: 'วิสัยทัศน์ดิจิทัล',
-      done: isCompleted4_1,
-      locked: !preUnlocked,
-      lockMsg: 'กรุณาทำแบบวัดก่อนเรียน Module 4 (6 ข้อ) ก่อนเริ่มหน่วย 4.1 ครับ',
-      scoreText: isCompleted4_1 ? `${submissions['4.1']?.totalScore}/10` : undefined
-    },
-    {
-      id: '4.2',
-      tag: 'หน่วย 4.2',
-      title: 'เจตคติเชิงบวก (TAM)',
-      done: isCompleted4_2,
-      locked: !isCompleted4_1,
-      lockMsg: 'กรุณาส่งงานหน่วย 4.1 ให้เรียบร้อยก่อนเข้าสู่หน่วย 4.2 ครับ',
-      scoreText: isCompleted4_2 ? `${submissions['4.2']?.totalScore}/10` : undefined
-    },
-    {
-      id: 'posttest',
-      tag: 'หลังเรียน • 6 ข้อ',
-      title: 'แบบวัดหลังเรียน',
-      done: sjtResult.postSubmitted,
-      locked: !allUnitsDone,
-      lockMsg: 'กรุณาทำครบทั้ง 2 หน่วย (4.1–4.2) ก่อนทำแบบวัดหลังเรียน Module 4 ครับ',
-      scoreText: sjtResult.postSubmitted ? `${sjtResult.postScore}/6` : undefined
-    }
-  ];
+      {
+        id: 'pretest',
+        tag: 'ก่อนเรียน • 6 ข้อ',
+        title: 'แบบวัดก่อนเรียน',
+        done: sjtResult.preSubmitted,
+        locked: false,
+        lockMsg: '',
+        scoreText: sjtResult.preSubmitted ? `${sjtResult.preScore}/6` : undefined
+      },
+      {
+        id: '4.1',
+        tag: 'หน่วย 4.1',
+        title: 'วิสัยทัศน์ดิจิทัล',
+        done: isCompleted4_1,
+        locked: !adminUnlocked && !preUnlocked,
+        lockMsg: 'กรุณาทำแบบวัดก่อนเรียน Module 4 (6 ข้อ) ก่อนเริ่มหน่วย 4.1 ครับ',
+        scoreText: isCompleted4_1 ? `${submissions['4.1']?.totalScore}/10` : undefined
+      },
+      {
+        id: '4.2',
+        tag: 'หน่วย 4.2',
+        title: 'เจตคติเชิงบวก (TAM)',
+        done: isCompleted4_2,
+        locked: !adminUnlocked && !isCompleted4_1,
+        lockMsg: 'กรุณาส่งงานหน่วย 4.1 ให้เรียบร้อยก่อนเข้าสู่หน่วย 4.2 ครับ',
+        scoreText: isCompleted4_2 ? `${submissions['4.2']?.totalScore}/10` : undefined
+      },
+      {
+        id: 'posttest',
+        tag: 'หลังเรียน • 6 ข้อ',
+        title: 'แบบวัดหลังเรียน',
+        done: sjtResult.postSubmitted,
+        locked: !adminUnlocked && !allUnitsDone,
+        lockMsg: 'กรุณาทำครบทั้ง 2 หน่วย (4.1–4.2) ก่อนทำแบบวัดหลังเรียน Module 4 ครับ',
+        scoreText: sjtResult.postSubmitted ? `${sjtResult.postScore}/6` : undefined
+      }
+    ];
 
   return (
     <div className="max-w-5xl mx-auto space-y-4 pb-16">
@@ -148,15 +159,14 @@ export const Level4Interactive: React.FC<Props> = ({ onPassLevel, onBackToDashbo
                   }
                   setActiveTab(item.id);
                 }}
-                className={`p-3 rounded-2xl border text-left transition ${
-                  item.locked
-                    ? 'bg-slate-50 border-slate-200 opacity-55 cursor-not-allowed text-slate-400'
-                    : active
+                className={`p-3 rounded-2xl border text-left transition ${item.locked
+                  ? 'bg-slate-50 border-slate-200 opacity-55 cursor-not-allowed text-slate-400'
+                  : active
                     ? 'bg-[#f5f3ff] border-violet-400 ring-2 ring-violet-400/20 text-slate-900 shadow-2xs cursor-pointer'
                     : item.done
-                    ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50 text-slate-700 cursor-pointer'
-                    : 'bg-slate-50 border-slate-200/80 hover:border-slate-300 text-slate-700 cursor-pointer'
-                }`}
+                      ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50 text-slate-700 cursor-pointer'
+                      : 'bg-slate-50 border-slate-200/80 hover:border-slate-300 text-slate-700 cursor-pointer'
+                  }`}
               >
                 <div className="flex items-center justify-between gap-1 mb-0.5">
                   <span className="text-[11px] font-bold text-violet-700 flex items-center gap-1">

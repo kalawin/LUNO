@@ -18,6 +18,7 @@ interface SidebarProps {
   currentStep: StepId;
   activeView: 'flow' | 'step';
   progress: UserProgress;
+  adminUnlocked?: boolean;
   onNavigate: (step: StepId | 'flow') => void;
   onOpenSettings: () => void;
   onLogout: () => void;
@@ -28,6 +29,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentStep,
   activeView,
   progress,
+  adminUnlocked = false,
   onNavigate,
   onOpenSettings,
   onLogout,
@@ -41,8 +43,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // ตรวจสอบสิทธิ์แต่ละเมนู (แต่ละหน่วยมีแบบวัดก่อน–หลังเรียนแยกในตัวแล้ว จึงเปิดให้เข้า 4 Modules ได้ทันที)
   const isModulesUnlocked = true;
   const isAllModulesDone = completedUnitsCount >= 10;
-  const isPostTestDone = isAllModulesDone || completedSteps.includes('post-test');
-  const isEvaluationDone = completedSteps.includes('evaluation');
+  const isPostTestDone = adminUnlocked || isAllModulesDone || completedSteps.includes('post-test');
+  const isEvaluationDone = adminUnlocked || completedSteps.includes('evaluation');
 
   return (
     <aside className="w-64 bg-white border-r border-slate-100 flex flex-col justify-between p-6 shrink-0 h-full select-none">
