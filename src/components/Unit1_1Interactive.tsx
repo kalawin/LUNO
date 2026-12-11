@@ -573,6 +573,27 @@ export const Unit1_1Interactive: React.FC<Props> = ({
             />
           </div>
 
+          {/* 🎬 คลิปวิดีโอเปิดสถานการณ์หน่วย 1.1 ขั้นที่ 1 (มีเสียงบรรยาย) */}
+          <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+            <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-amber-300">
+                🎬 คลิปเปิดสถานการณ์ หน่วย 1.1 (มีเสียงบรรยาย)
+              </span>
+              <span className="text-[11px] font-semibold text-slate-400">
+                กดปุ่มเล่นเพื่อรับชมก่อนตอบคำถาม
+              </span>
+            </div>
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              className="w-full max-h-[460px] bg-black block"
+            >
+              <source src="/videos/unit1_1_step1.mp4" type="video/mp4" />
+              เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+            </video>
+          </div>
+
           {/* Notification Mockup */}
           <div className="bg-slate-900 text-white rounded-3xl p-5 border border-slate-800 shadow-md space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
