@@ -16,7 +16,7 @@ import {
 import { EvaluatorEngine } from '../utils/evaluatorEngine';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import { SoundService } from '../services/audio';
-import { InteractiveUnitVideoCard, VoiceNarratorButton } from './UnitRichMediaPanel';
+import { VoiceNarratorButton } from './UnitRichMediaPanel';
 import {
   Clock,
   CheckCircle2,
@@ -741,7 +741,25 @@ export const Unit1_1Interactive: React.FC<Props> = ({
 
           {step2Tab === 'video' && (
             <div className="space-y-4 animate-fade-in">
-              <InteractiveUnitVideoCard unitId="1.1" />
+              <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+                <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-indigo-300">
+                    🎬 คลิปสรุปเนื้อหา หน่วย 1.1: แผนสื่อสาร 4 ช่อง & การเลือกช่องทาง (มีเสียงบรรยาย)
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    กดปุ่มเล่นเพื่อรับชม
+                  </span>
+                </div>
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full max-h-[480px] bg-black block"
+                >
+                  <source src="/videos/unit1_1_step2.mp4" type="video/mp4" />
+                  เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+                </video>
+              </div>
               <div className="flex justify-end">
                 <button
                   type="button"
