@@ -58,7 +58,7 @@ function cleanScenarioTitle(title: string): string {
 }
 
 function cleanQuestionText(text: string): string {
-  return text.replace(/^(?:ข้อ\s*)?\d+[.)]\s*/u, '').trim();
+  return text.replace(/^(?:ข้อ\s*\d+[.)]?\s*|\d+[.)]\s*)/u, '').trim();
 }
 
 function pickMcqs(
