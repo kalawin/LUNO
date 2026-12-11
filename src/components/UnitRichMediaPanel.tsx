@@ -82,7 +82,7 @@ export const VoiceNarratorButton: React.FC<{ text: string; label?: string }> = (
         border: speaking ? '1.5px solid #0D9488' : '1px solid #CBD5E1',
         background: speaking ? '#CCFBF1' : '#FFFFFF',
         color: speaking ? '#0F766E' : '#334155',
-        fontSize: '0.78rem',
+        fontSize: '0.92rem',
         fontWeight: 700,
         cursor: 'pointer',
         transition: 'all 0.15s'
@@ -777,8 +777,8 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
             <Video size={16} color="#FFFFFF" />
           </span>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#F8FAFC' }}>{videoConfig.videoTitle}</div>
-            <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.04rem', color: '#F8FAFC' }}>{videoConfig.videoTitle}</div>
+            <div style={{ fontSize: '0.88rem', color: '#94A3B8' }}>
               Interactive Animated Video + เสียงบรรยายภาษาไทยอัตโนมัติ ({videoConfig.durationText})
             </div>
           </div>
@@ -798,7 +798,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
               border: '1px solid rgba(255,255,255,0.2)',
               background: voiceEnabled ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.06)',
               color: voiceEnabled ? '#34D399' : '#94A3B8',
-              fontSize: '0.76rem',
+              fontSize: '0.90rem',
               fontWeight: 700,
               cursor: 'pointer',
               display: 'inline-flex',
@@ -819,7 +819,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
               border: '1px solid rgba(255,255,255,0.2)',
               background: customUrl ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.06)',
               color: customUrl ? '#38BDF8' : '#E2E8F0',
-              fontSize: '0.76rem',
+              fontSize: '0.90rem',
               fontWeight: 700,
               cursor: 'pointer',
               display: 'inline-flex',
@@ -846,7 +846,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
             alignItems: 'center'
           }}
         >
-          <span style={{ fontSize: '0.8rem', color: '#94A3B8', fontWeight: 600 }}>
+          <span style={{ fontSize: '0.92rem', color: '#94A3B8', fontWeight: 600 }}>
             🔗 วางลิงก์คลิป YouTube หรือ MP4 ของหน่วย {unitId}:
           </span>
           <input
@@ -861,7 +861,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
               border: '1px solid #475569',
               background: '#1E293B',
               color: '#F8FAFC',
-              fontSize: '0.82rem'
+              fontSize: '0.94rem'
             }}
           />
           {customUrl && (
@@ -874,7 +874,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
                 border: '1px solid #EF4444',
                 background: 'rgba(239,68,68,0.15)',
                 color: '#FCA5A5',
-                fontSize: '0.76rem',
+                fontSize: '0.90rem',
                 fontWeight: 700,
                 cursor: 'pointer'
               }}
@@ -916,7 +916,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
               borderRadius: '999px',
               background: currentScene.accentColor,
               color: '#FFFFFF',
-              fontSize: '0.76rem',
+              fontSize: '0.90rem',
               fontWeight: 800
             }}
           >
@@ -926,7 +926,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
         </div>
 
         <div>
-          <h5 style={{ margin: '0 0 10px 0', fontSize: '1.15rem', fontWeight: 800, color: '#FFFFFF' }}>
+          <h5 style={{ margin: '0 0 10px 0', fontSize: '1.23rem', fontWeight: 800, color: '#FFFFFF' }}>
             {currentScene.title}
           </h5>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -938,7 +938,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
                   borderRadius: '10px',
                   background: 'rgba(255,255,255,0.08)',
                   borderLeft: `3px solid ${currentScene.accentColor}`,
-                  fontSize: '0.86rem',
+                  fontSize: '0.98rem',
                   color: '#E2E8F0',
                   lineHeight: 1.5
                 }}
@@ -956,7 +956,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
             borderRadius: '10px',
             background: 'rgba(15, 23, 42, 0.75)',
             border: '1px solid rgba(255,255,255,0.12)',
-            fontSize: '0.82rem',
+            fontSize: '0.94rem',
             color: '#FDE68A',
             display: 'flex',
             alignItems: 'center',
@@ -993,7 +993,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
               background: isPlaying ? '#F59E0B' : '#10B981',
               color: '#FFFFFF',
               fontWeight: 800,
-              fontSize: '0.82rem',
+              fontSize: '0.94rem',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -1017,7 +1017,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
               border: '1px solid rgba(255,255,255,0.15)',
               background: 'transparent',
               color: '#CBD5E1',
-              fontSize: '0.76rem',
+              fontSize: '0.90rem',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -1045,7 +1045,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
                 border: sceneIdx === i ? '2px solid #38BDF8' : '1px solid rgba(255,255,255,0.2)',
                 background: sceneIdx === i ? '#0284C7' : 'rgba(255,255,255,0.06)',
                 color: '#FFFFFF',
-                fontSize: '0.75rem',
+                fontSize: '0.89rem',
                 fontWeight: 700,
                 cursor: 'pointer'
               }}
@@ -1102,10 +1102,10 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
                   รร.
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#050505', fontSize: '0.92rem' }}>
+                  <div style={{ fontWeight: 800, color: '#050505', fontSize: '1.04rem' }}>
                     เพจโรงเรียนบ้านตัวอย่าง (Official Page)
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#65676B' }}>โพสต์เมื่อ 3 วันที่แล้ว • 🌐 สาธารณะ</div>
+                  <div style={{ fontSize: '0.89rem', color: '#65676B' }}>โพสต์เมื่อ 3 วันที่แล้ว • 🌐 สาธารณะ</div>
                 </div>
               </div>
               <span
@@ -1114,7 +1114,7 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
                   borderRadius: '999px',
                   background: '#FEE2E2',
                   color: '#B91C1C',
-                  fontSize: '0.75rem',
+                  fontSize: '0.89rem',
                   fontWeight: 800
                 }}
               >
@@ -1132,10 +1132,10 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
                 marginBottom: '12px'
               }}
             >
-              <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#1E3A8A' }}>
+              <div style={{ fontSize: '1.13rem', fontWeight: 800, color: '#1E3A8A' }}>
                 📢 ประกาศรับสมัครนักเรียนชั้นอนุบาล 1 ประจำปีการศึกษาใหม่
               </div>
-              <div style={{ fontSize: '0.83rem', color: '#1E40AF', marginTop: '4px' }}>
+              <div style={{ fontSize: '0.95rem', color: '#1E40AF', marginTop: '4px' }}>
                 เปิดรับสมัครตั้งแต่วันที่ 1–15 พฤษภาคม ณ ห้องธุรการโรงเรียนบ้านตัวอย่าง
               </div>
             </div>
@@ -1148,7 +1148,7 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
                 borderTop: '1px solid #E4E6EB',
                 borderBottom: '1px solid #E4E6EB',
                 color: '#65676B',
-                fontSize: '0.8rem',
+                fontSize: '0.92rem',
                 fontWeight: 600,
                 marginBottom: '12px'
               }}
@@ -1202,22 +1202,22 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                    <strong style={{ fontSize: '0.84rem', color: '#050505' }}>{c.author}</strong>
+                    <strong style={{ fontSize: '0.96rem', color: '#050505' }}>{c.author}</strong>
                     <span
                       style={{
                         padding: '2px 8px',
                         borderRadius: '999px',
                         background: c.tagBg,
                         color: c.tagColor,
-                        fontSize: '0.72rem',
+                        fontSize: '0.86rem',
                         fontWeight: 800
                       }}
                     >
                       {c.tag}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.88rem', color: '#1C1E21', marginTop: '3px' }}>{c.text}</div>
-                  <div style={{ fontSize: '0.73rem', color: '#DC2626', marginTop: '3px', fontWeight: 600 }}>{c.time}</div>
+                  <div style={{ fontSize: '1.00rem', color: '#1C1E21', marginTop: '3px' }}>{c.text}</div>
+                  <div style={{ fontSize: '0.87rem', color: '#DC2626', marginTop: '3px', fontWeight: 600 }}>{c.time}</div>
                 </div>
               ))}
             </div>
@@ -1238,12 +1238,12 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <strong style={{ color: '#991B1B', fontSize: '0.9rem' }}>📱 หน้าเพจแบบที่ 1 (พบจุดเสี่ยง 3 จุด)</strong>
-              <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#FEE2E2', color: '#B91C1C', fontSize: '0.72rem', fontWeight: 800 }}>
+              <strong style={{ color: '#991B1B', fontSize: '1.02rem' }}>📱 หน้าเพจแบบที่ 1 (พบจุดเสี่ยง 3 จุด)</strong>
+              <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#FEE2E2', color: '#B91C1C', fontSize: '0.86rem', fontWeight: 800 }}>
                 เสี่ยง PDPA & ลิขสิทธิ์
               </span>
             </div>
-            <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', border: '1px solid #FECACA', fontSize: '0.83rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', border: '1px solid #FECACA', fontSize: '0.95rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <div style={{ padding: '6px 8px', borderRadius: '6px', background: '#FEF2F2', color: '#991B1B', fontWeight: 700 }}>
                 🖼️ ภาพปก: ตัวการ์ตูนดังจากผลค้นหา Google (ไม่ทราบสัญญาอนุญาต)
               </div>
@@ -1266,12 +1266,12 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <strong style={{ color: '#166534', fontSize: '0.9rem' }}>📱 หน้าเพจแบบที่ 2 (ปลอดภัย & น่าเชื่อถือ)</strong>
-              <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#DCFCE7', color: '#15803D', fontSize: '0.72rem', fontWeight: 800 }}>
+              <strong style={{ color: '#166534', fontSize: '1.02rem' }}>📱 หน้าเพจแบบที่ 2 (ปลอดภัย & น่าเชื่อถือ)</strong>
+              <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#DCFCE7', color: '#15803D', fontSize: '0.86rem', fontWeight: 800 }}>
                 ผ่านเกณฑ์ PDPA & ลิขสิทธิ์
               </span>
             </div>
-            <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', border: '1px solid #BBF7D0', fontSize: '0.83rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', border: '1px solid #BBF7D0', fontSize: '0.95rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <div style={{ padding: '6px 8px', borderRadius: '6px', background: '#F0FDF4', color: '#166534', fontWeight: 700 }}>
                 🖼️ ภาพปก: ภาพอาคารเรียนและสวนเกษตรที่โรงเรียนถ่ายเอง (เครดิต: ภาพโดยโรงเรียน)
               </div>
@@ -1300,28 +1300,28 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
           }}
         >
           <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #E0E7FF' }}>
-            <div style={{ fontWeight: 800, color: '#3730A3', fontSize: '0.88rem', marginBottom: '6px' }}>
+            <div style={{ fontWeight: 800, color: '#3730A3', fontSize: '1.00rem', marginBottom: '6px' }}>
               👩‍🏫 ข้อมูลครู ส. (ห้องเรียนคละชั้น ป.5–6)
             </div>
-            <div style={{ fontSize: '0.83rem', color: '#334155', lineHeight: 1.6 }}>
+            <div style={{ fontSize: '0.95rem', color: '#334155', lineHeight: 1.6 }}>
               • <strong>ความถนัดปัจจุบัน:</strong> ใช้ LINE คล่อง แต่ยังไม่เคยใช้สื่อดิจิทัลสอน<br />
               • <strong>ปัญหาที่ครูบ่น:</strong> ตรวจแบบฝึกหัดวิทยาศาสตร์ 2 ชั้นไม่ทัน กว่าจะรู้ว่าเด็กไม่เข้าใจก็ผ่านไปหลายสัปดาห์
             </div>
           </div>
           <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #E0E7FF' }}>
-            <div style={{ fontWeight: 800, color: '#0F766E', fontSize: '0.88rem', marginBottom: '6px' }}>
+            <div style={{ fontWeight: 800, color: '#0F766E', fontSize: '1.00rem', marginBottom: '6px' }}>
               タブレット & อินเทอร์เน็ตที่มีอยู่จริง
             </div>
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '8px' }}>
               <div style={{ padding: '10px', borderRadius: '10px', background: '#F0FDFA', textAlign: 'center', flex: 1 }}>
                 <Tablet size={20} color="#0D9488" style={{ margin: '0 auto 4px' }} />
-                <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0F766E' }}>แท็บเล็ต 10 เครื่อง</div>
-                <div style={{ fontSize: '0.73rem', color: '#64748B' }}>พร้อมใช้งานทันที</div>
+                <div style={{ fontWeight: 800, fontSize: '1.02rem', color: '#0F766E' }}>แท็บเล็ต 10 เครื่อง</div>
+                <div style={{ fontSize: '0.87rem', color: '#64748B' }}>พร้อมใช้งานทันที</div>
               </div>
               <div style={{ padding: '10px', borderRadius: '10px', background: '#EFF6FF', textAlign: 'center', flex: 1 }}>
                 <Wifi size={20} color="#2563EB" style={{ margin: '0 auto 4px' }} />
-                <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#1D4ED8' }}>Wi-Fi ห้องเรียน</div>
-                <div style={{ fontSize: '0.73rem', color: '#64748B' }}>เชื่อมต่อใช้งานได้</div>
+                <div style={{ fontWeight: 800, fontSize: '1.02rem', color: '#1D4ED8' }}>Wi-Fi ห้องเรียน</div>
+                <div style={{ fontSize: '0.87rem', color: '#64748B' }}>เชื่อมต่อใช้งานได้</div>
               </div>
             </div>
           </div>
@@ -1338,25 +1338,25 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             padding: '16px'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#1E3A8A', fontSize: '0.92rem', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ fontWeight: 800, color: '#1E3A8A', fontSize: '1.04rem', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Wifi size={18} color="#2563EB" />
             <span>แผนผังจำลองสภาพจริง “โรงเรียนบ้านตัวอย่าง” (สำรวจก่อนตัดสินใจ)</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#DCFCE7', border: '1px solid #86EFAC' }}>
-              <div style={{ fontWeight: 800, color: '#166534', fontSize: '0.84rem' }}>🏢 ห้องธุรการ (ใกล้เราเตอร์)</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#15803D', margin: '4px 0' }}>🟢 45 Mbps</div>
-              <div style={{ fontSize: '0.75rem', color: '#166534' }}>เปิดวิดีโอลื่น (แต่ไม่ได้ใช้สอนนักเรียน)</div>
+              <div style={{ fontWeight: 800, color: '#166534', fontSize: '0.96rem' }}>🏢 ห้องธุรการ (ใกล้เราเตอร์)</div>
+              <div style={{ fontSize: '1.18rem', fontWeight: 900, color: '#15803D', margin: '4px 0' }}>🟢 45 Mbps</div>
+              <div style={{ fontSize: '0.89rem', color: '#166534' }}>เปิดวิดีโอลื่น (แต่ไม่ได้ใช้สอนนักเรียน)</div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FEF3C7', border: '1px solid #FDE68A' }}>
-              <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.84rem' }}>🔐 ตู้เก็บแท็บเล็ตห้องธุรการ</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#B45309', margin: '4px 0' }}>🟡 ใช้ได้ 14 / 20 เครื่อง</div>
-              <div style={{ fontSize: '0.75rem', color: '#92400E' }}>แบตเสื่อม 6 เครื่อง • ถูกยืมใช้แค่ 2 คาบ/สัปดาห์</div>
+              <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.96rem' }}>🔐 ตู้เก็บแท็บเล็ตห้องธุรการ</div>
+              <div style={{ fontSize: '1.18rem', fontWeight: 900, color: '#B45309', margin: '4px 0' }}>🟡 ใช้ได้ 14 / 20 เครื่อง</div>
+              <div style={{ fontSize: '0.89rem', color: '#92400E' }}>แบตเสื่อม 6 เครื่อง • ถูกยืมใช้แค่ 2 คาบ/สัปดาห์</div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FEE2E2', border: '1px solid #FCA5A5' }}>
-              <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '0.84rem' }}>🏫 ห้องเรียน ป.4 – ป.6 (ปลายอาคาร)</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#DC2626', margin: '4px 0' }}>🔴 2–3 Mbps</div>
-              <div style={{ fontSize: '0.75rem', color: '#991B1B' }}>เวลาเรียน 10.00 น. เปิดวิดีโอค้าง ใช้งานพร้อมกันไม่ได้</div>
+              <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '0.96rem' }}>🏫 ห้องเรียน ป.4 – ป.6 (ปลายอาคาร)</div>
+              <div style={{ fontSize: '1.18rem', fontWeight: 900, color: '#DC2626', margin: '4px 0' }}>🔴 2–3 Mbps</div>
+              <div style={{ fontSize: '0.89rem', color: '#991B1B' }}>เวลาเรียน 10.00 น. เปิดวิดีโอค้าง ใช้งานพร้อมกันไม่ได้</div>
             </div>
           </div>
         </div>
@@ -1373,11 +1373,11 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-            <strong style={{ color: '#0F172A', fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <strong style={{ color: '#0F172A', fontSize: '1.04rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <BarChart3 size={18} color="#2563EB" />
               <span>แดชบอร์ดกราฟคะแนนอ่านคิดวิเคราะห์ ป.1–ป.6 (ค่าเฉลี่ยรวมทั้งโรงเรียน = 62%)</span>
             </strong>
-            <span style={{ padding: '3px 10px', borderRadius: '999px', background: '#FEE2E2', color: '#B91C1C', fontSize: '0.75rem', fontWeight: 800 }}>
+            <span style={{ padding: '3px 10px', borderRadius: '999px', background: '#FEE2E2', color: '#B91C1C', fontSize: '0.89rem', fontWeight: 800 }}>
               สังเกตแท่งสีแดงของชั้น ป.2!
             </span>
           </div>
@@ -1391,7 +1391,7 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
               { grade: 'ป.6', pct: 71, color: '#10B981' }
             ].map(g => (
               <div key={g.grade} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
-                <span style={{ fontSize: '0.76rem', fontWeight: 800, color: g.pct < 50 ? '#DC2626' : '#1E293B' }}>{g.pct}%</span>
+                <span style={{ fontSize: '0.90rem', fontWeight: 800, color: g.pct < 50 ? '#DC2626' : '#1E293B' }}>{g.pct}%</span>
                 <div
                   style={{
                     width: '100%',
@@ -1405,7 +1405,7 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
               </div>
             ))}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '10px', textAlign: 'center', paddingTop: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '10px', textAlign: 'center', paddingTop: '6px', fontSize: '0.92rem', fontWeight: 700, color: '#334155' }}>
             <span>ป.1</span>
             <span style={{ color: '#DC2626', fontWeight: 900 }}>ป.2 ⚠️</span>
             <span>ป.3</span>
@@ -1430,14 +1430,14 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
           }}
         >
           <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #FFE4E6' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#E11D48' }}>วิธีเดิม (Word / กระดาษ)</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0F172A', margin: '4px 0' }}>⏱️ 60 – 180 นาที</div>
-            <div style={{ fontSize: '0.8rem', color: '#475569' }}>จัดหน้าเองทุกครั้ง / นับผลแบบสอบถามกระดาษด้วยมือ</div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#E11D48' }}>วิธีเดิม (Word / กระดาษ)</div>
+            <div style={{ fontSize: '1.33rem', fontWeight: 900, color: '#0F172A', margin: '4px 0' }}>⏱️ 60 – 180 นาที</div>
+            <div style={{ fontSize: '0.92rem', color: '#475569' }}>จัดหน้าเองทุกครั้ง / นับผลแบบสอบถามกระดาษด้วยมือ</div>
           </div>
           <div style={{ padding: '12px', borderRadius: '12px', background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#15803D' }}>ผอ. ลองทำเองก่อน (Canva / Forms)</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#166534', margin: '4px 0' }}>⚡ 20 – 35 นาที</div>
-            <div style={{ fontSize: '0.8rem', color: '#166534' }}>ได้ชิ้นงานจริงไปเปิดให้ครูดู + สอนทีมลงมือทำใน 10 นาที</div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#15803D' }}>ผอ. ลองทำเองก่อน (Canva / Forms)</div>
+            <div style={{ fontSize: '1.33rem', fontWeight: 900, color: '#166534', margin: '4px 0' }}>⚡ 20 – 35 นาที</div>
+            <div style={{ fontSize: '0.92rem', color: '#166534' }}>ได้ชิ้นงานจริงไปเปิดให้ครูดู + สอนทีมลงมือทำใน 10 นาที</div>
           </div>
         </div>
       );
@@ -1452,7 +1452,7 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             padding: '16px'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#065F46', fontSize: '0.9rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#065F46', fontSize: '1.02rem', marginBottom: '10px' }}>
             💬 จำลองหน้าจอแชตกลุ่มครู: เมื่อส่งไฟล์รายงาน SAR ทาง LINE โดยไม่มีระบบไฟล์กลาง
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
@@ -1463,9 +1463,9 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
               { file: '⚠️ ภาพกิจกรรม.jpg', sender: 'ส่งเมื่อเดือนก่อน', status: 'ไฟล์หมดอายุเปิดไม่ได้!' }
             ].map((f, i) => (
               <div key={i} style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', border: '1px solid #6EE7B7' }}>
-                <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#0F172A' }}>{f.file}</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{f.sender}</div>
-                <div style={{ fontSize: '0.74rem', color: '#DC2626', fontWeight: 700, marginTop: '4px' }}>❌ {f.status}</div>
+                <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0F172A' }}>{f.file}</div>
+                <div style={{ fontSize: '0.89rem', color: '#64748B' }}>{f.sender}</div>
+                <div style={{ fontSize: '0.88rem', color: '#DC2626', fontWeight: 700, marginTop: '4px' }}>❌ {f.status}</div>
               </div>
             ))}
           </div>
@@ -1486,20 +1486,20 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
           }}
         >
           <div style={{ padding: '12px', borderRadius: '12px', background: '#FEF2F2', border: '1px solid #FECACA' }}>
-            <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#B91C1C' }}>❌ คำขวัญกว้าง (วัดผลไม่ได้)</div>
-            <div style={{ fontSize: '0.86rem', color: '#7F1D1D', marginTop: '4px' }}>
+            <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#B91C1C' }}>❌ คำขวัญกว้าง (วัดผลไม่ได้)</div>
+            <div style={{ fontSize: '0.98rem', color: '#7F1D1D', marginTop: '4px' }}>
               “โรงเรียนดิจิทัลชั้นนำ มุ่งสู่ความเป็นเลิศก้าวไกลระดับสากล”
             </div>
           </div>
           <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFBEB', border: '1px solid #FDE68A' }}>
-            <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#B45309' }}>❌ รายการซื้ออุปกรณ์ (เป็นแค่วิธีการ)</div>
-            <div style={{ fontSize: '0.86rem', color: '#78350F', marginTop: '4px' }}>
+            <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#B45309' }}>❌ รายการซื้ออุปกรณ์ (เป็นแค่วิธีการ)</div>
+            <div style={{ fontSize: '0.98rem', color: '#78350F', marginTop: '4px' }}>
               “ภายใน 3 ปี มีแท็บเล็ตครบทุกคนและอินเทอร์เน็ตทุกห้องเรียน”
             </div>
           </div>
           <div style={{ padding: '12px', borderRadius: '12px', background: '#F0FDF4', border: '2px solid #4ADE80' }}>
-            <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#15803D' }}>✅ วิสัยทัศน์ดิจิทัลที่ดี (นักเรียนเป็นประธาน)</div>
-            <div style={{ fontSize: '0.86rem', color: '#14532D', marginTop: '4px', fontWeight: 600 }}>
+            <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#15803D' }}>✅ วิสัยทัศน์ดิจิทัลที่ดี (นักเรียนเป็นประธาน)</div>
+            <div style={{ fontSize: '0.98rem', color: '#14532D', marginTop: '4px', fontWeight: 600 }}>
               “นักเรียนใช้สื่อดิจิทัลเรียนรู้อย่างมีความสุข และเขียนเล่าเรื่องชุมชนให้คนภายนอกรู้จัก”
             </div>
           </div>
@@ -1537,10 +1537,10 @@ export const UnitStep1VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             😰
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.94rem' }}>
+            <div style={{ fontWeight: 800, color: '#92400E', fontSize: '1.06rem' }}>
               เสียงในใจของครู ก. (ครูประถมต้นที่ยังไม่กล้าใช้ระบบตารางคะแนนออนไลน์)
             </div>
-            <div style={{ fontSize: '0.88rem', color: '#78350F', marginTop: '4px' }}>
+            <div style={{ fontSize: '1.00rem', color: '#78350F', marginTop: '4px' }}>
               💬 <em>“ไม่กล้ากดค่ะ กลัวกดผิดแล้วคะแนนของครูคนอื่นในโรงเรียนหายหมด ขอเขียนใส่สมุดเหมือนเดิมดีกว่า”</em>
             </div>
           </div>
@@ -1571,7 +1571,7 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #BAE6FD'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.92rem', marginBottom: '10px', textAlign: 'center' }}>
+          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.04rem', marginBottom: '10px', textAlign: 'center' }}>
             🗺️ แผนภาพอินโฟกราฟิก: ผังเครือข่าย 4 กลุ่ม (เขาให้ ⇄ เราให้) + สูตรตอบกลับสองทาง 4 ขั้น
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
@@ -1582,11 +1582,11 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
               { title: '4. รพ.สต. / รร.เครือข่าย', give: 'ตรวจสุขภาพฟัน / แลกสื่อการสอน', back: 'เปิดเวทีความรู้สุขภาพวันประชุมผู้ปกครอง', color: '#7C3AED' }
             ].map((g, i) => (
               <div key={i} style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', borderTop: `4px solid ${g.color}`, boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                <div style={{ fontWeight: 800, color: g.color, fontSize: '0.86rem', marginBottom: '6px' }}>{g.title}</div>
-                <div style={{ fontSize: '0.78rem', color: '#334155' }}>
+                <div style={{ fontWeight: 800, color: g.color, fontSize: '0.98rem', marginBottom: '6px' }}>{g.title}</div>
+                <div style={{ fontSize: '0.92rem', color: '#334155' }}>
                   <strong>📥 เขาให้:</strong> {g.give}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#0F766E', marginTop: '4px' }}>
+                <div style={{ fontSize: '0.92rem', color: '#0F766E', marginTop: '4px' }}>
                   <strong>📤 เราให้:</strong> {g.back}
                 </div>
               </div>
@@ -1605,29 +1605,29 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #CBD5E1'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.04rem', marginBottom: '10px' }}>
             🚦 อินโฟกราฟิกไฟจราจร 3 สี: เกณฑ์คัดกรองสื่อก่อนโพสต์ลงเพจโรงเรียน (PDPA & ลิขสิทธิ์)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#DCFCE7', border: '1px solid #86EFAC' }}>
-              <div style={{ fontWeight: 800, color: '#166534', fontSize: '0.86rem' }}>🟢 เผยแพร่ได้ทันที</div>
-              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.78rem', color: '#14532D', lineHeight: 1.5 }}>
+              <div style={{ fontWeight: 800, color: '#166534', fontSize: '0.98rem' }}>🟢 เผยแพร่ได้ทันที</div>
+              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.92rem', color: '#14532D', lineHeight: 1.5 }}>
                 <li>ภาพถ่ายจากด้านหลัง/มุมกว้างที่ระบุตัวเด็กไม่ได้</li>
                 <li>ภาพเห็นหน้าชัดที่ผู้ปกครองยินยอมครบทุกคนแล้ว</li>
                 <li>ภาพที่โรงเรียนถ่ายเอง / สื่อฟรีใน Canva / CC0</li>
               </ul>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FEF3C7', border: '1px solid #FDE68A' }}>
-              <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.86rem' }}>🟡 ต้องแก้ก่อนเผยแพร่</div>
-              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.78rem', color: '#78350F', lineHeight: 1.5 }}>
+              <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.98rem' }}>🟡 ต้องแก้ก่อนเผยแพร่</div>
+              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.92rem', color: '#78350F', lineHeight: 1.5 }}>
                 <li>ภาพหมู่ 10 คน ยินยอม 9 คน → ต้องครอปหรือเบลอ 1 คนนั้นก่อน</li>
                 <li>ภาพการ์ตูนจากเน็ต → ต้องเปลี่ยนเป็นภาพที่มีสิทธิ์ใช้</li>
                 <li>ภาพ CC BY-ND ที่ตัดต่อข้อความทับ → ห้ามดัดแปลง</li>
               </ul>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FEE2E2', border: '1px solid #FCA5A5' }}>
-              <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '0.86rem' }}>🔴 ห้ามเผยแพร่เด็ดขาด</div>
-              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.78rem', color: '#7F1D1D', lineHeight: 1.5 }}>
+              <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '0.98rem' }}>🔴 ห้ามเผยแพร่เด็ดขาด</div>
+              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.92rem', color: '#7F1D1D', lineHeight: 1.5 }}>
                 <li>ตารางคะแนนสอบรายคน / ผลการเรียนรายบุคคล</li>
                 <li>รายชื่อนักเรียนที่ป่วยเป็นโรคติดต่อ (ข้อมูลสุขภาพอ่อนไหว)</li>
                 <li>เพลงฮิตติดชาร์ตที่ไม่มีสิทธิ์นำมาตัดต่อออนไลน์</li>
@@ -1647,7 +1647,7 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #C7D2FE'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#1E1B4B', fontSize: '1.04rem', marginBottom: '10px' }}>
             🛠️ อินโฟกราฟิกเปรียบเทียบเครื่องมือดิจิทัล 4 ชนิดสำหรับโรงเรียนขนาดเล็ก
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
@@ -1658,12 +1658,12 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
               { name: '💻 Google Classroom', load: 'ภาระครู: กลาง', net: 'ต้องมีเน็ต', fit: 'แก้ปัญหางานกระดาษหาย & ดูคนค้างส่ง' }
             ].map((t, i) => (
               <div key={i} style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #E0E7FF' }}>
-                <div style={{ fontWeight: 800, color: '#3730A3', fontSize: '0.86rem' }}>{t.name}</div>
+                <div style={{ fontWeight: 800, color: '#3730A3', fontSize: '0.98rem' }}>{t.name}</div>
                 <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', margin: '6px 0' }}>
-                  <span style={{ padding: '2px 6px', borderRadius: '6px', background: '#DCFCE7', color: '#166534', fontSize: '0.7rem', fontWeight: 700 }}>{t.load}</span>
-                  <span style={{ padding: '2px 6px', borderRadius: '6px', background: '#DBEAFE', color: '#1E40AF', fontSize: '0.7rem', fontWeight: 700 }}>{t.net}</span>
+                  <span style={{ padding: '2px 6px', borderRadius: '6px', background: '#DCFCE7', color: '#166534', fontSize: '0.84rem', fontWeight: 700 }}>{t.load}</span>
+                  <span style={{ padding: '2px 6px', borderRadius: '6px', background: '#DBEAFE', color: '#1E40AF', fontSize: '0.84rem', fontWeight: 700 }}>{t.net}</span>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#334155' }}>{t.fit}</div>
+                <div style={{ fontSize: '0.92rem', color: '#334155' }}>{t.fit}</div>
               </div>
             ))}
           </div>
@@ -1680,19 +1680,19 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #CBD5E1'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.04rem', marginBottom: '10px' }}>
             📐 ตาราง Matrix 4 ช่องสำหรับจัดลำดับความสำคัญ (ผลต่อผู้เรียน × ทำได้ใน 1 เดือน)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#DCFCE7', border: '2px solid #22C55E' }}>
-              <div style={{ fontWeight: 900, color: '#15803D', fontSize: '0.86rem' }}>🥇 อันดับ 1: ผลต่อผู้เรียนสูง × ทำได้ใน 1 เดือน</div>
-              <div style={{ fontSize: '0.8rem', color: '#14532D', marginTop: '4px' }}>
+              <div style={{ fontWeight: 900, color: '#15803D', fontSize: '0.98rem' }}>🥇 อันดับ 1: ผลต่อผู้เรียนสูง × ทำได้ใน 1 เดือน</div>
+              <div style={{ fontSize: '0.92rem', color: '#14532D', marginTop: '4px' }}>
                 ทำทันทีด้วยสิ่งที่มีโดยไม่ต้องรองบ เช่น ย้ายจุดชาร์จแท็บเล็ต 14 เครื่องมาห้องพักครู + จัดตารางจองให้ได้ใช้จาก 2 เป็น 8 คาบ/สัปดาห์
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#DBEAFE', border: '2px solid #3B82F6' }}>
-              <div style={{ fontWeight: 900, color: '#1D4ED8', fontSize: '0.86rem' }}>🥈 อันดับ 2: ผลต่อผู้เรียนสูง × ต้องใช้งบ/ภาคี</div>
-              <div style={{ fontSize: '0.8rem', color: '#1E3A8A', marginTop: '4px' }}>
+              <div style={{ fontWeight: 900, color: '#1D4ED8', fontSize: '0.98rem' }}>🥈 อันดับ 2: ผลต่อผู้เรียนสูง × ต้องใช้งบ/ภาคี</div>
+              <div style={{ fontSize: '0.92rem', color: '#1E3A8A', marginTop: '4px' }}>
                 เริ่มสำรวจและตั้งเรื่องขอภาคี เช่น ขอช่าง อบต. หรือใช้งบสนับสนุนเดินสายแลนเพิ่มจุดกระจายสัญญาณห้อง ป.4–6
               </div>
             </div>
@@ -1710,15 +1710,15 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #99F6E4'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#115E59', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#115E59', fontSize: '1.04rem', marginBottom: '10px' }}>
             📊 แดชบอร์ดภาพชุดข้อมูลสำหรับขั้นที่ 4 (ส่วน ข): “ผลแบบฝึกเศษส่วน ป.4–6” (ผู้ทำ 30 จาก 32 คน)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #CCFBF1' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A', marginBottom: '6px' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#0F172A', marginBottom: '6px' }}>
                 1) คะแนนเฉลี่ยแยกตามชั้น (เต็ม 10)
               </div>
-              <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.6 }}>
+              <div style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.6 }}>
                 • ค่าเฉลี่ยรวมทั้งโรงเรียน = <strong>6.2</strong><br />
                 • ชั้น ป.4 (8 คน) = <strong style={{ color: '#16A34A' }}>7.1 คะแนน</strong><br />
                 • ชั้น ป.5 (12 คน) = <strong style={{ color: '#DC2626' }}>4.6 คะแนน ⚠️ (ต่ำสุด)</strong><br />
@@ -1726,10 +1726,10 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #CCFBF1' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A', marginBottom: '6px' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#0F172A', marginBottom: '6px' }}>
                 2) อัตราตอบถูกแยกรายข้อ
               </div>
-              <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.6 }}>
+              <div style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.6 }}>
                 • ข้อ 1–5 & 9–10 (ตัวส่วนเท่ากัน): ตอบถูก <strong>~75%</strong><br />
                 • <strong style={{ color: '#DC2626' }}>ข้อ 6–8 (บวกลบเศษส่วนต่างส่วนกัน):</strong><br />
                 &nbsp;&nbsp;- รวมทั้งโรงเรียนตอบถูกเพียง <strong>30%</strong><br />
@@ -1737,10 +1737,10 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #CCFBF1' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A', marginBottom: '6px' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#0F172A', marginBottom: '6px' }}>
                 3) ข้อมูลทางบ้าน & ข้อจำกัดข้อมูล
               </div>
-              <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.6 }}>
+              <div style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.6 }}>
                 • ไม่มีคนช่วยสอนการบ้านที่บ้าน: 18/30 คน (ในกลุ่มคะแนนต่ำกว่า 5 จำนวน 9 คน ไม่มีคนช่วย 7 คน)<br />
                 • <em>ข้อจำกัด:</em> จำนวนเด็กต่อชั้นน้อย (8–12 คน) และเรื่องทางบ้านเป็นเพียงความสัมพันธ์ ยังสรุปเป็นสาเหตุไม่ได้
               </div>
@@ -1759,26 +1759,26 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #FECDD3'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#881337', fontSize: '0.92rem', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ fontWeight: 800, color: '#881337', fontSize: '1.04rem', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Clock size={18} color="#E11D48" />
             <span>แถบเวลาอินโฟกราฟิก: โครงสร้างการถ่ายทอดให้ทีม 10 นาที (ครูต้องได้ลงมือทำเอง ≥ 50% ของเวลา)</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
             <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', borderTop: '4px solid #3B82F6' }}>
-              <div style={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.82rem' }}>ช่วงที่ 1 (1 นาที)</div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '2px' }}>เปิดชิ้นงานจริงที่ ผอ. ลองทำเองให้ทีมดู</div>
+              <div style={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.94rem' }}>ช่วงที่ 1 (1 นาที)</div>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '2px' }}>เปิดชิ้นงานจริงที่ ผอ. ลองทำเองให้ทีมดู</div>
             </div>
             <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', borderTop: '4px solid #F59E0B' }}>
-              <div style={{ fontWeight: 800, color: '#B45309', fontSize: '0.82rem' }}>ช่วงที่ 2 (2 นาที)</div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '2px' }}>สาธิต “ทักษะเดียว” ที่จำเป็น แบบสั้นกระชับ</div>
+              <div style={{ fontWeight: 800, color: '#B45309', fontSize: '0.94rem' }}>ช่วงที่ 2 (2 นาที)</div>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '2px' }}>สาธิต “ทักษะเดียว” ที่จำเป็น แบบสั้นกระชับ</div>
             </div>
             <div style={{ padding: '10px', borderRadius: '10px', background: '#DCFCE7', borderTop: '4px solid #16A34A' }}>
-              <div style={{ fontWeight: 900, color: '#15803D', fontSize: '0.82rem' }}>ช่วงที่ 3 (6 นาที) ⭐</div>
-              <div style={{ fontSize: '0.78rem', color: '#14532D', marginTop: '2px', fontWeight: 600 }}>ครูทุกคนลงมือทำเองบนมือถือ ผอ.เดินช่วย</div>
+              <div style={{ fontWeight: 900, color: '#15803D', fontSize: '0.94rem' }}>ช่วงที่ 3 (6 นาที) ⭐</div>
+              <div style={{ fontSize: '0.92rem', color: '#14532D', marginTop: '2px', fontWeight: 600 }}>ครูทุกคนลงมือทำเองบนมือถือ ผอ.เดินช่วย</div>
             </div>
             <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFFFF', borderTop: '4px solid #8B5CF6' }}>
-              <div style={{ fontWeight: 800, color: '#6D28D9', fontSize: '0.82rem' }}>ช่วงที่ 4 (1 นาที)</div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '2px' }}>นัดหมายนำไปใช้กับงานจริงและวันติดตามผล</div>
+              <div style={{ fontWeight: 800, color: '#6D28D9', fontSize: '0.94rem' }}>ช่วงที่ 4 (1 นาที)</div>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '2px' }}>นัดหมายนำไปใช้กับงานจริงและวันติดตามผล</div>
             </div>
           </div>
         </div>
@@ -1794,34 +1794,34 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #BBF7D0'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#14532D', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#14532D', fontSize: '1.04rem', marginBottom: '10px' }}>
             ☁️ หน้าจอจำลองระบบไฟล์กลางในบัญชีโรงเรียน (ไม่เกิน 3 แอป) + วงรอบ PLC ออนไลน์ 4 สัปดาห์
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #DCFCE7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#15803D', fontSize: '0.84rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#15803D', fontSize: '0.96rem' }}>
                 <FolderOpen size={16} /> 1. Google Drive บัญชีโรงเรียน
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px', lineHeight: 1.5 }}>
                 • เจ้าของไฟล์กลาง 1 คน (ครูวิชาการ)<br />
                 • ชื่อไฟล์: <code>ปี_มาตรฐาน_เรื่อง</code><br />
                 • สิทธิ์: ผู้เขียน=<strong>แก้ไข</strong> | ครูอื่น=<strong>ดู</strong>
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #DCFCE7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#0F766E', fontSize: '0.84rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#0F766E', fontSize: '0.96rem' }}>
                 <FileSpreadsheet size={16} /> 2. ตารางติดตามงาน Sheets เดียว
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px', lineHeight: 1.5 }}>
                 • สถานะ 3 สี: ⚪ ยังไม่เริ่ม | 🟡 กำลังทำ | 🟢 ส่งแล้ว<br />
                 • LINE ใช้แจ้งเตือนและส่งลิงก์เท่านั้น ห้ามส่งไฟล์ต้นฉบับ
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', border: '1px solid #DCFCE7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#1D4ED8', fontSize: '0.84rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, color: '#1D4ED8', fontSize: '0.96rem' }}>
                 <Users size={16} /> 3. PLC ออนไลน์ข้ามโรงเรียน 4 สัปดาห์
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px', lineHeight: 1.5 }}>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px', lineHeight: 1.5 }}>
                 ส.1 นัดโจทย์จากปัญหาเด็ก → ส.2–3 ลองสอนและเก็บภาพงานเด็ก 3 ระดับลงโฟลเดอร์ร่วม → ส.4 เปิดดูงานเด็กด้วยกัน
               </div>
             </div>
@@ -1839,21 +1839,21 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #DDD6FE'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#4C1D95', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#4C1D95', fontSize: '1.04rem', marginBottom: '10px' }}>
             🧩 บล็อกสูตรสร้างวิสัยทัศน์ (1–2 ประโยค) & กระดานรับฟังความเห็น 4 กลุ่ม (“ท่านเสนอ – เราปรับ”)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
             <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#EDE9FE', border: '1px solid #C4B5FD' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#5B21B6' }}>บล็อกที่ 1: ประธานคือผู้เรียน</div>
-              <div style={{ fontSize: '0.8rem', color: '#1E293B', marginTop: '2px' }}>“นักเรียนโรงเรียน...” (ไม่ใช่โรงเรียนหรืออุปกรณ์)</div>
+              <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#5B21B6' }}>บล็อกที่ 1: ประธานคือผู้เรียน</div>
+              <div style={{ fontSize: '0.92rem', color: '#1E293B', marginTop: '2px' }}>“นักเรียนโรงเรียน...” (ไม่ใช่โรงเรียนหรืออุปกรณ์)</div>
             </div>
             <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#DBEAFE', border: '1px solid #93C5FD' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#1E40AF' }}>บล็อกที่ 2: ใช้เทคโนโลยีเป็นวิธีการ</div>
-              <div style={{ fontSize: '0.8rem', color: '#1E293B', marginTop: '2px' }}>“...ใช้สื่อดิจิทัลค้นคว้า อ่าน และเขียนเล่าเรื่อง...”</div>
+              <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#1E40AF' }}>บล็อกที่ 2: ใช้เทคโนโลยีเป็นวิธีการ</div>
+              <div style={{ fontSize: '0.92rem', color: '#1E293B', marginTop: '2px' }}>“...ใช้สื่อดิจิทัลค้นคว้า อ่าน และเขียนเล่าเรื่อง...”</div>
             </div>
             <div style={{ padding: '10px 12px', borderRadius: '10px', background: '#DCFCE7', border: '1px solid #86EFAC' }}>
-              <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#166534' }}>บล็อกที่ 3: สะท้อนจุดเด่นชุมชน</div>
-              <div style={{ fontSize: '0.8rem', color: '#1E293B', marginTop: '2px' }}>“...ภูมิปัญญาข้าวหอมมะลิ/ผ้าทอของชุมชนให้คนภายนอกรู้จัก”</div>
+              <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#166534' }}>บล็อกที่ 3: สะท้อนจุดเด่นชุมชน</div>
+              <div style={{ fontSize: '0.92rem', color: '#1E293B', marginTop: '2px' }}>“...ภูมิปัญญาข้าวหอมมะลิ/ผ้าทอของชุมชนให้คนภายนอกรู้จัก”</div>
             </div>
           </div>
         </div>
@@ -1869,25 +1869,25 @@ export const UnitStep2VisualInfographic: React.FC<{ unitId: string }> = ({ unitI
             border: '1px solid #FDE68A'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.92rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#92400E', fontSize: '1.04rem', marginBottom: '10px' }}>
             🪜 บันไดสร้างความมั่นใจ 3 เดือนตามหลัก TAM (เห็นประโยชน์จริง PU + ใช้ง่ายปลอดภัย PEOU)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', borderLeft: '4px solid #3B82F6' }}>
-              <div style={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.84rem' }}>เดือนที่ 1: พื้นที่ปลอดภัย (ผิดได้)</div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px' }}>
+              <div style={{ fontWeight: 800, color: '#1D4ED8', fontSize: '0.96rem' }}>เดือนที่ 1: พื้นที่ปลอดภัย (ผิดได้)</div>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px' }}>
                 เพื่อนครูที่เคยทำด้วยมือเล่าเวลาที่ประหยัดได้ แล้วทุกคนลองกับ “ข้อมูลสมมติ” กดผิดก็ไม่กระทบงานจริง
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', borderLeft: '4px solid #F59E0B' }}>
-              <div style={{ fontWeight: 800, color: '#B45309', fontSize: '0.84rem' }}>เดือนที่ 2: งานจริง + คู่หูนั่งข้างๆ</div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px' }}>
+              <div style={{ fontWeight: 800, color: '#B45309', fontSize: '0.96rem' }}>เดือนที่ 2: งานจริง + คู่หูนั่งข้างๆ</div>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px' }}>
                 ลองใช้กับงานจริงของห้องตนเอง 1 ชิ้น โดยมีเพื่อนครูคู่หูนั่งช่วยข้างๆ และ ผอ. ลดงานประชุมย่อยให้
               </div>
             </div>
             <div style={{ padding: '12px', borderRadius: '12px', background: '#FFFFFF', borderLeft: '4px solid #16A34A' }}>
-              <div style={{ fontWeight: 800, color: '#15803D', fontSize: '0.84rem' }}>เดือนที่ 3: เพื่อนครูเล่าผล & วัดความมั่นใจ</div>
-              <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px' }}>
+              <div style={{ fontWeight: 800, color: '#15803D', fontSize: '0.96rem' }}>เดือนที่ 3: เพื่อนครูเล่าผล & วัดความมั่นใจ</div>
+              <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px' }}>
                 ครูที่ลองแล้วเล่าความสำเร็จในที่ประชุม ผอ. ชื่นชม และวัดผลทั้งพฤติกรรมการใช้จริง + แบบวัดความมั่นใจ 5 ข้อ
               </div>
             </div>
@@ -1916,10 +1916,10 @@ export const UnitStep3VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
-            <span style={{ padding: '4px 10px', borderRadius: '999px', background: '#16A34A', color: '#FFFFFF', fontSize: '0.75rem', fontWeight: 800 }}>
+            <span style={{ padding: '4px 10px', borderRadius: '999px', background: '#16A34A', color: '#FFFFFF', fontSize: '0.89rem', fontWeight: 800 }}>
               🎨 โปสเตอร์ Canva ตัวอย่างที่สมบูรณ์ (โรงเรียนบ้านตัวอย่าง)
             </span>
-            <span style={{ fontSize: '0.78rem', color: '#166534', fontWeight: 700 }}>
+            <span style={{ fontSize: '0.92rem', color: '#166534', fontWeight: 700 }}>
               ① กลุ่มเป้าหมายชัด • ② ข้อความ 4 ส่วน • ③ ภาพด้านหลังปลอดภัย PDPA • ④ เครดิตตรงตาราง
             </span>
           </div>
@@ -1933,13 +1933,13 @@ export const UnitStep3VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             }}
           >
             <div style={{ fontSize: '2rem', marginBottom: '4px' }}>🥬👦👧🧺</div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#14532D' }}>
+            <div style={{ fontSize: '1.18rem', fontWeight: 900, color: '#14532D' }}>
               แปลงผักปลอดสารพิษ ฝีมือนักเรียนชั้น ป.4–6
             </div>
-            <div style={{ fontSize: '0.9rem', color: '#166534', marginTop: '6px', fontWeight: 600 }}>
+            <div style={{ fontSize: '1.02rem', color: '#166534', marginTop: '6px', fontWeight: 600 }}>
               “ส่งผักสดเข้าครัวอาหารกลางวันได้ 40 กิโลกรัมในภาคเรียนนี้ ชวนผู้ปกครองและชุมชนแบ่งเมล็ดพันธุ์มาร่วมปลูกทุกวันศุกร์”
             </div>
-            <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #BBF7D0', fontSize: '0.75rem', color: '#64748B', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #BBF7D0', fontSize: '0.89rem', color: '#64748B', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
               <span>📸 ภาพถ่ายจากด้านหลัง (ระบุตัวเด็กไม่ได้ ปลอดภัยตาม PDPA)</span>
               <span>© เครดิต: ภาพโดยโรงเรียนบ้านตัวอย่าง • ไอคอนจากคลัง Canva</span>
             </div>
@@ -1961,14 +1961,14 @@ export const UnitStep3VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
           }}
         >
           <div style={{ padding: '12px', borderRadius: '12px', background: '#FEF2F2', border: '1px solid #FECACA' }}>
-            <div style={{ fontWeight: 800, color: '#B91C1C', fontSize: '0.84rem' }}>🤖 ข้อความร่างแรกจาก AI (ยังไม่ตรวจต้นทาง)</div>
-            <div style={{ fontSize: '0.82rem', color: '#7F1D1D', marginTop: '4px', lineHeight: 1.5 }}>
+            <div style={{ fontWeight: 800, color: '#B91C1C', fontSize: '0.96rem' }}>🤖 ข้อความร่างแรกจาก AI (ยังไม่ตรวจต้นทาง)</div>
+            <div style={{ fontSize: '0.94rem', color: '#7F1D1D', marginTop: '4px', lineHeight: 1.5 }}>
               “ขอเชิญผู้ปกครองร่วมประชุมในวันเสาร์นี้ เวลา 09.00 น. <del style={{ background: '#FCA5A5', padding: '0 4px' }}>ณ หอประชุมใหญ่โรงเรียนบ้านตัวอย่าง</del>”
             </div>
           </div>
           <div style={{ padding: '12px', borderRadius: '12px', background: '#F0FDF4', border: '1px solid #86EFAC' }}>
-            <div style={{ fontWeight: 800, color: '#15803D', fontSize: '0.84rem' }}>🔍 ผอ. ตรวจเทียบหนังสือเชิญจริงแล้วแก้ไข</div>
-            <div style={{ fontSize: '0.82rem', color: '#14532D', marginTop: '4px', lineHeight: 1.5 }}>
+            <div style={{ fontWeight: 800, color: '#15803D', fontSize: '0.96rem' }}>🔍 ผอ. ตรวจเทียบหนังสือเชิญจริงแล้วแก้ไข</div>
+            <div style={{ fontSize: '0.94rem', color: '#14532D', marginTop: '4px', lineHeight: 1.5 }}>
               “โรงเรียนไม่มีหอประชุม → แก้เป็น <strong style={{ background: '#BBF7D0', padding: '0 4px' }}>ณ ห้องสมุดโรงเรียนบ้านตัวอย่าง</strong> และเปลี่ยนภาพจากกูเกิลเป็นภาพฟรีในคลัง Canva”
             </div>
           </div>
@@ -1985,7 +1985,7 @@ export const UnitStep3VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
             padding: '16px'
           }}
         >
-          <div style={{ fontWeight: 800, color: '#5B21B6', fontSize: '0.9rem', marginBottom: '10px' }}>
+          <div style={{ fontWeight: 800, color: '#5B21B6', fontSize: '1.02rem', marginBottom: '10px' }}>
             📌 กระดาน Post-it รับฟังความเห็น 4 กลุ่มก่อนร่างวิสัยทัศน์ (“ท่านเสนอ – เราปรับ”)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
@@ -1996,8 +1996,8 @@ export const UnitStep3VisualMockup: React.FC<{ unitId: string }> = ({ unitId }) 
               { group: '🏛️ กรรมการสถานศึกษา', note: 'สนับสนุนให้เด็กนำเสนอภูมิปัญญาชุมชนและรายงานผลทุกภาคเรียน', bg: '#FCE7F3', border: '#F9A8D4' }
             ].map((p, i) => (
               <div key={i} style={{ padding: '10px', borderRadius: '10px', background: p.bg, border: `1px solid ${p.border}` }}>
-                <div style={{ fontWeight: 800, fontSize: '0.8rem', color: '#0F172A' }}>{p.group}</div>
-                <div style={{ fontSize: '0.78rem', color: '#334155', marginTop: '4px' }}>“{p.note}”</div>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0F172A' }}>{p.group}</div>
+                <div style={{ fontSize: '0.92rem', color: '#334155', marginTop: '4px' }}>“{p.note}”</div>
               </div>
             ))}
           </div>
