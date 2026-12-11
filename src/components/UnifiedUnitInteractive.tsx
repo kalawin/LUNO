@@ -79,6 +79,12 @@ const PERSON_TITLE_REGEX = /(?:^|[\s,(])(นาย|นาง|นางสาว|
 const BROAD_VISION_WORDS_REGEX = /(เป็นเลิศ|ก้าวไกล|ชั้นนำ|สู่สากล|มาตรฐานสากล)/;
 const WHY_NOT_QUESTION_REGEX = /(ทำไมไม่|ทำไมถึงไม่|ทำไมครูไม่)/;
 
+const UNIT_STAGE_VIDEOS: Record<string, { step1?: string; step2?: string; step3?: string }> = {
+  '1.2': {
+    step1: '/videos/unit1_2_step1.mp4'
+  }
+};
+
 export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   blueprint,
   profile,
@@ -90,6 +96,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   onBackToDashboard
 }) => {
   const { unitId } = blueprint;
+  const stageVideos = UNIT_STAGE_VIDEOS[unitId];
   const unitDef = UNITS_DATA[unitId];
   const userEmail = profile?.id || profile?.name || 'guest';
   const savedArtifactData = existingSubmission?.formData;
@@ -343,7 +350,9 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       num: 3,
       label: 'ดูตัวอย่าง',
       time: blueprint.step3.timeText,
-      done: state.tappedHotspots.length >= blueprint.step3.hotspots.length
+      done: stageVideos?.step3
+        ? state.selectedFlaws.length > 0
+        : state.tappedHotspots.length >= blueprint.step3.hotspots.length
     },
     { key: 'step4', num: 4, label: 'ลงมือปฏิบัติ', time: blueprint.step4.timeText, done: state.draftSaved },
     { key: 'step5', num: 5, label: 'ส่งงาน & สะท้อนคิด', time: blueprint.step5.timeText, done: state.firstSubmitted }
@@ -481,31 +490,58 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
               <span className="text-xs font-extrabold text-sky-700">ขั้นที่ 1 จาก 5 • เปิดสถานการณ์ ({blueprint.step1.timeText})</span>
               <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step1.goalText}</h4>
             </div>
-            <VoiceNarratorButton
-              text={`${blueprint.step1.contextTitle} ${blueprint.step1.contextDescription} คำถามคือ ${blueprint.step1.questionPrompt}`}
-              label="ฟังเสียงสถานการณ์"
-            />
-          </div>
-
-          {/* Visual Mockup Front-and-Center */}
-          <UnitStep1VisualMockup unitId={unitId} />
-
-          {/* Toggleable Full Context Text (Avoids duplicating mockup text) */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
-            <button
-              type="button"
-              onClick={() => setShowStep1FullText(prev => !prev)}
-              className="w-full flex items-center justify-between text-left text-xs font-bold text-slate-700 cursor-pointer"
-            >
-              <span>📄 {blueprint.step1.contextTitle} (แตะเพื่อ{showStep1FullText ? 'ซ่อน' : 'อ่านรายละเอียดเพิ่มเติม'})</span>
-              {showStep1FullText ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
-            </button>
-            {showStep1FullText && (
-              <p className="mt-2.5 pt-2.5 border-t border-slate-200 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
-                {blueprint.step1.contextDescription}
-              </p>
+            {!stageVideos?.step1 && (
+              <VoiceNarratorButton
+                text={`${blueprint.step1.contextTitle} ${blueprint.step1.contextDescription} คำถามคือ ${blueprint.step1.questionPrompt}`}
+                label="ฟังเสียงสถานการณ์"
+              />
             )}
           </div>
+
+          {stageVideos?.step1 ? (
+            <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+              <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-amber-300">
+                  🎬 คลิปเปิดสถานการณ์ หน่วย {unitId} (มีเสียงบรรยาย)
+                </span>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  กดปุ่มเล่นเพื่อรับชมก่อนตอบคำถาม
+                </span>
+              </div>
+              <video
+                key={stageVideos.step1}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full max-h-[460px] bg-black block"
+              >
+                <source src={stageVideos.step1} type="video/mp4" />
+                เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+              </video>
+            </div>
+          ) : (
+            <>
+              {/* Visual Mockup Front-and-Center */}
+              <UnitStep1VisualMockup unitId={unitId} />
+
+              {/* Toggleable Full Context Text (Avoids duplicating mockup text) */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
+                <button
+                  type="button"
+                  onClick={() => setShowStep1FullText(prev => !prev)}
+                  className="w-full flex items-center justify-between text-left text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  <span>📄 {blueprint.step1.contextTitle} (แตะเพื่อ{showStep1FullText ? 'ซ่อน' : 'อ่านรายละเอียดเพิ่มเติม'})</span>
+                  {showStep1FullText ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
+                </button>
+                {showStep1FullText && (
+                  <p className="mt-2.5 pt-2.5 border-t border-slate-200 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+                    {blueprint.step1.contextDescription}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
 
           {/* Decision Question */}
           <div className="space-y-2.5">
@@ -641,7 +677,30 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
 
           {step2Tab === 'video' && (
             <div className="space-y-4 animate-fade-in">
-              <InteractiveUnitVideoCard unitId={unitId} />
+              {stageVideos?.step2 ? (
+                <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+                  <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-indigo-300">
+                      🎬 คลิปสรุปเนื้อหา หน่วย {unitId} (มีเสียงบรรยาย)
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      กดปุ่มเล่นเพื่อรับชมเนื้อหาหลัก
+                    </span>
+                  </div>
+                  <video
+                    key={stageVideos.step2}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full max-h-[460px] bg-black block"
+                  >
+                    <source src={stageVideos.step2} type="video/mp4" />
+                    เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+                  </video>
+                </div>
+              ) : (
+                <InteractiveUnitVideoCard unitId={unitId} />
+              )}
               <div className="flex justify-end">
                 <button
                   type="button"
@@ -839,7 +898,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                     step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  🔍 1. ตัวอย่างชิ้นงานดี
+                  {stageVideos?.step3 ? '🎬 1. ดูคลิปตัวอย่าง' : '🔍 1. ตัวอย่างชิ้นงานดี'}
                 </button>
                 <button
                   type="button"
@@ -851,63 +910,90 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                   ⚡ 2. จับจุดผิดพลาด
                 </button>
               </div>
-              <VoiceNarratorButton
-                text={blueprint.step3.hotspots.map((h, i) => `จุดที่ ${i + 1} ${h.field}: ${h.hotspotExplanation}`).join(' ')}
-                label="ฟังคำอธิบาย"
-              />
+              {!stageVideos?.step3 && (
+                <VoiceNarratorButton
+                  text={blueprint.step3.hotspots.map((h, i) => `จุดที่ ${i + 1} ${h.field}: ${h.hotspotExplanation}`).join(' ')}
+                  label="ฟังคำอธิบาย"
+                />
+              )}
             </div>
           </div>
 
           {step3Tab === 'example' && (
             <div className="space-y-4 animate-fade-in">
-              <UnitStep3VisualMockup unitId={unitId} />
+              {stageVideos?.step3 ? (
+                <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+                  <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-teal-300">
+                      🎬 คลิปดูตัวอย่าง หน่วย {unitId} (มีเสียงบรรยาย)
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      กดปุ่มเล่นเพื่อดูตัวอย่างการออกแบบชิ้นงาน
+                    </span>
+                  </div>
+                  <video
+                    key={stageVideos.step3}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full max-h-[460px] bg-black block"
+                  >
+                    <source src={stageVideos.step3} type="video/mp4" />
+                    เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+                  </video>
+                </div>
+              ) : (
+                <>
+                  <UnitStep3VisualMockup unitId={unitId} />
 
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs sm:text-sm font-extrabold text-slate-900">{blueprint.step3.exampleTitle}</span>
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    แตะดูแล้ว {state.tappedHotspots.length}/{blueprint.step3.hotspots.length} จุด
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {blueprint.step3.hotspots.map((hs, idx) => {
-                    const tapped = state.tappedHotspots.includes(hs.id);
-                    return (
-                      <button
-                        key={hs.id}
-                        type="button"
-                        onClick={() => {
-                          if (!tapped) {
-                            setState(prev => ({ ...prev, tappedHotspots: [...prev.tappedHotspots, hs.id] }));
-                          }
-                        }}
-                        className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${
-                          tapped
-                            ? 'bg-emerald-50/50 border-emerald-300'
-                            : 'bg-slate-50 border-slate-200 hover:border-teal-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-900">
-                            {idx + 1}. {hs.field}
-                          </span>
-                          <span className={`text-[11px] font-bold ${tapped ? 'text-emerald-700' : 'text-teal-700'}`}>
-                            {tapped ? '✓ อ่านแล้ว' : 'แตะดูจุดเด่น'}
-                          </span>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 whitespace-pre-line">
-                          {hs.exampleText}
-                        </div>
-                        {tapped && (
-                          <div className="text-xs font-semibold text-emerald-800 leading-relaxed">
-                            💡 {hs.hotspotExplanation}
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs sm:text-sm font-extrabold text-slate-900">{blueprint.step3.exampleTitle}</span>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        แตะดูแล้ว {state.tappedHotspots.length}/{blueprint.step3.hotspots.length} จุด
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {blueprint.step3.hotspots.map((hs, idx) => {
+                        const tapped = state.tappedHotspots.includes(hs.id);
+                        return (
+                          <button
+                            key={hs.id}
+                            type="button"
+                            onClick={() => {
+                              if (!tapped) {
+                                setState(prev => ({ ...prev, tappedHotspots: [...prev.tappedHotspots, hs.id] }));
+                              }
+                            }}
+                            className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${
+                              tapped
+                                ? 'bg-emerald-50/50 border-emerald-300'
+                                : 'bg-slate-50 border-slate-200 hover:border-teal-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-extrabold text-slate-900">
+                                {idx + 1}. {hs.field}
+                              </span>
+                              <span className={`text-[11px] font-bold ${tapped ? 'text-emerald-700' : 'text-teal-700'}`}>
+                                {tapped ? '✓ อ่านแล้ว' : 'แตะดูจุดเด่น'}
+                              </span>
+                            </div>
+                            <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 whitespace-pre-line">
+                              {hs.exampleText}
+                            </div>
+                            {tapped && (
+                              <div className="text-xs font-semibold text-emerald-800 leading-relaxed">
+                                💡 {hs.hotspotExplanation}
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="flex justify-end">
                 <button
