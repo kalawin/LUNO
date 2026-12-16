@@ -1,15 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { UnitBlueprintConfig } from '../data/unit1_2_to_1_3Data';
 
 type Step4Field = UnitBlueprintConfig['step4']['fields'][number];
 import {
-  APPEND_CHIP_LABEL_REGEX,
-  composeLevelText,
-  getLevelSetCount,
-  hasGameSubKeys,
-  isLevelDone,
-  type Step4LevelSpec,
-  type Step4SubFieldSpec
+  type Step4StageSpec,
+  type Step4SubFieldSpec,
+  applyHelperChip,
+  composeStageText,
+  getStageMinSetCount,
+  getStageSetCount,
+  hasSubKeysForField,
+  isMultiSelectChipLabel,
+  isStageDone
 } from '../data/step4GameSpecs';
 import {
   ChevronLeft,
@@ -17,127 +19,153 @@ import {
   Plus,
   Trash2,
   Trophy,
+  AlertTriangle,
   Sparkles,
   CheckCircle2,
-  AlertTriangle,
-  FileText,
-  Clock
+  FileText
 } from 'lucide-react';
 
 interface Step4MissionGameProps {
-  unitId: string;
   fields: Step4Field[];
-  specsByKey: Record<string, Step4LevelSpec>;
+  stageSpecs: Record<string, Step4StageSpec>;
   formData: Record<string, string>;
-  subData: Record<string, string>;
-  onChangeFormData: (fieldKey: string, value: string) => void;
-  onChangeSubData: (nextSubData: Record<string, string>, composedFieldKey?: string, composedValue?: string) => void;
+  onUpdateFormData: (updater: (prev: Record<string, string>) => Record<string, string>) => void;
+  personTitleRegex: RegExp;
+  broadVisionRegex: RegExp;
+  whyNotRegex: RegExp;
 }
 
-const PERSON_TITLE_REGEX = /(?:^|[\s,(])(นาย|นาง|นางสาว|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง)\s*[ก-ฮ]/;
-const BROAD_VISION_WORDS_REGEX = /(เป็นเลิศ|ก้าวไกล|ชั้นนำ|สู่สากล|มาตรฐานสากล)/;
-const WHY_NOT_QUESTION_REGEX = /(ทำไมไม่|ทำไมถึงไม่|ทำไมครูไม่)/;
-
-function parseFirstNumber(text: string): number | null {
-  const thaiToArabic = (text || '').replace(/[๐-๙]/g, d => String('๐๑๒๓๔๕๖๗๘๙'.indexOf(d)));
-  const match = thaiToArabic.match(/\d+(?:\.\d+)?/);
-  if (!match) return null;
-  const n = Number(match[0]);
-  return Number.isFinite(n) ? n : null;
-}
+const parseMinutes = (text: string): number | null => {
+  const m = text.match(/(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  return Number.isNaN(n) ? null : n;
+};
 
 export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
-  unitId,
   fields,
-  specsByKey,
+  stageSpecs,
   formData,
-  subData,
-  onChangeFormData,
-  onChangeSubData
+  onUpdateFormData,
+  personTitleRegex,
+  broadVisionRegex,
+  whyNotRegex
 }) => {
-  const rawCur = parseInt(subData['~cur'] || '0', 10);
-  const currentIdx = Number.isNaN(rawCur) ? 0 : Math.min(Math.max(rawCur, 0), Math.max(fields.length - 1, 0));
+  const totalStages = fields.length;
+  const rawCur = parseInt(formData['~cur'] || '0', 10);
+  const currentIdx = Number.isNaN(rawCur) ? 0 : Math.max(0, Math.min(totalStages - 1, rawCur));
 
   const setCurrentIdx = (idx: number) => {
-    const safe = Math.min(Math.max(idx, 0), Math.max(fields.length - 1, 0));
-    onChangeSubData({ ...subData, '~cur': String(safe) });
+    const safeIdx = Math.max(0, Math.min(totalStages - 1, idx));
+    onUpdateFormData(prev => ({ ...prev, '~cur': String(safeIdx) }));
   };
 
-  const levelStatuses = fields.map(f => {
-    const spec = specsByKey[f.key];
-    return {
-      field: f,
-      spec,
-      done: isLevelDone(spec, f.key, subData, formData[f.key] || '')
-    };
-  });
-
-  const starsCount = levelStatuses.filter(item => item.done).length;
-  const totalLevels = fields.length;
-  const progressPct = totalLevels > 0 ? Math.round((starsCount / totalLevels) * 100) : 0;
-  const incompleteItems = levelStatuses
-    .map((item, idx) => ({ ...item, idx }))
-    .filter(item => !item.done);
-
-  const activeField = fields[currentIdx];
-  const activeSpec = activeField ? specsByKey[activeField.key] : undefined;
-  const activeDone = levelStatuses[currentIdx]?.done ?? false;
-  const activeFieldVal = activeField ? formData[activeField.key] || '' : '';
-  const activeUsesLegacyOnly = Boolean(
-    activeField &&
-      activeSpec &&
-      !hasGameSubKeys(activeField.key, subData) &&
-      activeFieldVal.trim().length > 0
+  // คำนวณสถานะผ่านด่านของทุกด่าน (อัปเดตสดขณะพิมพ์โดยไม่หลุดโฟกัส)
+  const stageStatuses = useMemo(
+    () =>
+      fields.map(field => {
+        const spec = stageSpecs[field.key];
+        return {
+          field,
+          spec,
+          done: isStageDone(spec, formData, field.key)
+        };
+      }),
+    [fields, stageSpecs, formData]
   );
 
-  const handleSubFieldUpdate = (subKey: string, nextVal: string) => {
-    if (!activeField || !activeSpec) return;
-    const nextSub = { ...subData, [subKey]: nextVal };
-    const composed = composeLevelText(activeSpec, activeField.key, nextSub);
-    onChangeSubData(nextSub, activeField.key, composed);
-  };
+  const starCount = stageStatuses.filter(s => s.done).length;
+  const allComplete = starCount === totalStages;
+  const progressPercent = totalStages > 0 ? Math.round((starCount / totalStages) * 100) : 0;
+  const remainingStages = stageStatuses
+    .map((s, i) => ({ ...s, num: i + 1 }))
+    .filter(s => !s.done);
 
-  const handleChipClick = (subKey: string, label: string, chipText: string) => {
-    const currentVal = (subData[subKey] || '').trim();
-    const shouldAppend = APPEND_CHIP_LABEL_REGEX.test(label);
-    if (shouldAppend && currentVal.length > 0) {
-      const existingParts = currentVal.split(',').map(p => p.trim());
-      if (existingParts.includes(chipText)) return;
-      handleSubFieldUpdate(subKey, `${currentVal}, ${chipText}`);
-    } else {
-      handleSubFieldUpdate(subKey, chipText);
-    }
+  const activeStage = stageStatuses[currentIdx];
+  const activeField = activeStage.field;
+  const activeSpec = activeStage.spec;
+  const activeKey = activeField.key;
+
+  const hasSubKeys = hasSubKeysForField(formData, activeKey);
+  const currentComposedValue = formData[activeKey] || '';
+  const showLegacyBox = Boolean(activeSpec && !hasSubKeys && currentComposedValue.trim().length > 0);
+
+  const updateSubKey = (subKey: string, nextValue: string) => {
+    onUpdateFormData(prev => {
+      const next = { ...prev, [subKey]: nextValue };
+      if (activeSpec) {
+        next[activeKey] = composeStageText(activeSpec, next, activeKey);
+      }
+      return next;
+    });
   };
 
   const handleAddSet = () => {
-    if (!activeField || !activeSpec) return;
-    const currentSets = getLevelSetCount(activeSpec, activeField.key, subData);
-    const maxSets = activeSpec.mx || activeSpec.r || 1;
+    if (!activeSpec) return;
+    const currentSets = getStageSetCount(activeSpec, formData, activeKey);
+    const maxSets = activeSpec.mx || currentSets;
     if (currentSets >= maxSets) return;
-    const nextSub = { ...subData, [`${activeField.key}~n`]: String(currentSets + 1) };
-    const composed = composeLevelText(activeSpec, activeField.key, nextSub);
-    onChangeSubData(nextSub, activeField.key, composed);
-  };
-
-  const handleRemoveLastSet = () => {
-    if (!activeField || !activeSpec) return;
-    const currentSets = getLevelSetCount(activeSpec, activeField.key, subData);
-    const minSets = activeSpec.r || 1;
-    if (currentSets <= minSets) return;
-    const removeIdx = currentSets - 1;
-    const nextSub = { ...subData, [`${activeField.key}~n`]: String(currentSets - 1) };
-    activeSpec.s.forEach((_, j) => {
-      delete nextSub[`${activeField.key}~${removeIdx}~${j}`];
+    onUpdateFormData(prev => {
+      const next = { ...prev, [`${activeKey}~n`]: String(currentSets + 1) };
+      next[activeKey] = composeStageText(activeSpec, next, activeKey);
+      return next;
     });
-    const composed = composeLevelText(activeSpec, activeField.key, nextSub);
-    onChangeSubData(nextSub, activeField.key, composed);
   };
 
-  const renderSubFieldInput = (subKey: string, subSpec: Step4SubFieldSpec) => {
-    const [label, placeholder, chips] = subSpec;
-    const val = subData[subKey] || '';
+  const handleRemoveSet = (removeIdx: number) => {
+    if (!activeSpec) return;
+    const minSets = getStageMinSetCount(activeSpec);
+    const currentSets = getStageSetCount(activeSpec, formData, activeKey);
+    if (currentSets <= minSets || removeIdx < minSets) return;
+
+    onUpdateFormData(prev => {
+      const next = { ...prev };
+      // เลื่อนค่าชุดที่อยู่หลัง removeIdx ขึ้นมาทับ
+      for (let i = removeIdx; i < currentSets - 1; i++) {
+        activeSpec.s.forEach((_, j) => {
+          next[`${activeKey}~${i}~${j}`] = next[`${activeKey}~${i + 1}~${j}`] || '';
+        });
+      }
+      // ลบชุดสุดท้าย
+      activeSpec.s.forEach((_, j) => {
+        delete next[`${activeKey}~${currentSets - 1}~${j}`];
+      });
+      next[`${activeKey}~n`] = String(currentSets - 1);
+      next[activeKey] = composeStageText(activeSpec, next, activeKey);
+      return next;
+    });
+  };
+
+  // ตรวจคำเตือนเฉพาะด่าน
+  const hasPersonWarning =
+    (activeField.warnIfStartsWithPersonTitle || activeKey.includes('ชิ้นงาน') || activeKey.includes('PDPA')) &&
+    personTitleRegex.test(currentComposedValue);
+  const hasBroadWarning = activeField.warnIfBroadVisionWords && broadVisionRegex.test(currentComposedValue);
+  const hasWhyNotWarning = activeField.warnIfWhyNotQuestion && whyNotRegex.test(currentComposedValue);
+
+  // ตรวจเวลารวม 4 ช่วง (เฉพาะด่านแผนถ่ายทอด 10 นาที)
+  const tenMinWarnings = useMemo(() => {
+    if (!activeSpec?.checkTenMinTeachPlan) return [];
+    const mins = [0, 1, 2, 3].map(i => parseMinutes(formData[`${activeKey}~${i}~0`] || ''));
+    const filledMins = mins.filter((m): m is number => m !== null);
+    if (filledMins.length === 0) return [];
+    const warnings: string[] = [];
+    const totalMin = filledMins.reduce((a, b) => a + b, 0);
+    if (totalMin > 10) {
+      warnings.push(`เวลารวมทั้ง 4 ช่วงอยู่ที่ ${totalMin} นาที (เกิน 10 นาที) แนะนำให้ปรับรวมไม่เกิน 10 นาที`);
+    }
+    const handsOnMin = mins[2];
+    if (handsOnMin !== null && handsOnMin < 5) {
+      warnings.push(`ช่วงที่ 3 (ครูลงมือทำเอง) อยู่ที่ ${handsOnMin} นาที แนะนำอย่างน้อยครึ่งหนึ่งของเวลา (≥ 5 นาที)`);
+    }
+    return warnings;
+  }, [activeSpec, activeKey, formData]);
+
+  const renderSubField = (sub: Step4SubFieldSpec, subKey: string) => {
+    const [label, placeholder, chips] = sub;
+    const val = formData[subKey] || '';
     const isFilled = val.trim().length > 0;
-    const isAppendMode = APPEND_CHIP_LABEL_REGEX.test(label);
+    const isMulti = isMultiSelectChipLabel(label);
 
     return (
       <div key={subKey} className="space-y-1.5">
@@ -151,414 +179,369 @@ export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
             </span>
           )}
         </div>
-
         <input
           id={subKey}
           type="text"
           value={val}
-          onChange={e => handleSubFieldUpdate(subKey, e.target.value)}
+          onChange={e => updateSubKey(subKey, e.target.value)}
           placeholder={placeholder}
-          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-slate-900 transition focus:outline-none focus:ring-2 ${
+          className={`w-full px-3.5 py-2.5 min-h-[42px] rounded-xl border text-xs sm:text-sm text-slate-900 transition focus:outline-none focus:ring-2 focus:ring-teal-500/20 ${
             isFilled
-              ? 'bg-emerald-50/45 border-emerald-400 focus:bg-white focus:ring-emerald-500/20'
-              : 'bg-slate-50 border-slate-200 focus:bg-white focus:ring-teal-500/20 focus:border-teal-500'
+              ? 'bg-emerald-50/50 border-emerald-400 focus:bg-white'
+              : 'bg-slate-50 border-slate-200 focus:bg-white focus:border-teal-400'
           }`}
         />
-
         {chips && chips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <span className="text-[11px] font-bold text-slate-400 mr-0.5">
-              💡 คำช่วย{isAppendMode ? ' (เลือกเพิ่มได้หลายคำ)' : ' (แตะใส่แล้วแก้ต่อได้)'}:
+              คำช่วย{isMulti ? ' (เลือกได้หลายคำ)' : ''}:
             </span>
-            {chips.map(chip => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => handleChipClick(subKey, label, chip)}
-                className="min-h-[34px] px-3 py-1 rounded-full bg-white hover:bg-teal-50 text-slate-700 hover:text-teal-900 border border-slate-200 hover:border-teal-300 text-xs font-semibold transition cursor-pointer shadow-2xs"
-              >
-                + {chip}
-              </button>
-            ))}
+            {chips.map(chip => {
+              const isChipSelected = isMulti
+                ? val.split(/\s*,\s*/).includes(chip)
+                : val.trim() === chip;
+              return (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => updateSubKey(subKey, applyHelperChip(val, chip, label))}
+                  className={`px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-bold border transition cursor-pointer ${
+                    isChipSelected
+                      ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
+                      : 'bg-white hover:bg-teal-50 text-slate-700 border-slate-200 hover:border-teal-300'
+                  }`}
+                >
+                  + {chip}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
     );
   };
 
-  // ตัวช่วยคำนวณเวลาอัตโนมัติสำหรับด่านแผนถ่ายทอด 10 นาทีของหน่วย 3.1
-  const teachPlanCheck = (() => {
-    if (unitId !== '3.1' || !activeField || activeField.key !== 'แผนถ่ายทอดให้ทีม10นาที_4ช่วงพร้อมนาทีและวันติดตาม') {
-      return null;
-    }
-    const mins = [0, 1, 2, 3].map(i => parseFirstNumber(subData[`${activeField.key}~${i}~0`] || ''));
-    const filledMins = mins.filter((m): m is number => m !== null);
-    if (filledMins.length === 0) return null;
-    const total = filledMins.reduce((a, b) => a + b, 0);
-    const practiceMin = mins[2];
-    const overTime = total > 10;
-    const practiceTooShort = practiceMin !== null && practiceMin < 5;
-    return { total, practiceMin, overTime, practiceTooShort };
-  })();
-
-  const hasTitleWarning = activeField?.warnIfStartsWithPersonTitle && PERSON_TITLE_REGEX.test(activeFieldVal);
-  const hasBroadWarning = activeField?.warnIfBroadVisionWords && BROAD_VISION_WORDS_REGEX.test(activeFieldVal);
-  const hasWhyNotWarning = activeField?.warnIfWhyNotQuestion && WHY_NOT_QUESTION_REGEX.test(activeFieldVal);
-
-  const isMultiSet = Boolean(activeSpec && (activeSpec.fix?.length || activeSpec.r));
-  const currentSetCount = activeField && activeSpec ? getLevelSetCount(activeSpec, activeField.key, subData) : 1;
-  const minSets = activeSpec?.r || 1;
+  const setCount = activeSpec ? getStageSetCount(activeSpec, formData, activeKey) : 1;
+  const minSets = activeSpec ? getStageMinSetCount(activeSpec) : 1;
   const maxSets = activeSpec?.mx || minSets;
+  const isRepeatable = Boolean(activeSpec && !activeSpec.fix && activeSpec.r && maxSets > minSets);
 
   return (
     <div className="space-y-4">
-      {/* =====================================================================
-          1. แผนที่ภารกิจ (Mission Map)
-         ===================================================================== */}
-      <div className="rounded-3xl bg-gradient-to-br from-slate-50 via-white to-teal-50/40 border border-slate-200 p-4 sm:p-5 space-y-3.5 shadow-2xs">
+      {/* 1. แผนที่ภารกิจ (Mission Map) */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-amber-300 font-black text-xs sm:text-sm">
-              ⭐ {starsCount}/{totalLevels} ด่าน
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-black">
+              ⭐ {starCount}/{totalStages} ด่าน
             </span>
-            <span className="text-xs sm:text-sm font-extrabold text-slate-800">
-              แผนที่ภารกิจลงมือปฏิบัติ (แตะวงกลมเพื่อสลับด่านได้ทันที)
+            <span className="text-xs font-bold text-slate-600">
+              แผนที่ภารกิจ (แตะวงกลมเพื่อสลับด่านได้ทันที)
             </span>
           </div>
-          <span className="text-xs font-extrabold text-teal-700">{progressPct}%</span>
+          <span className="text-xs font-extrabold text-emerald-700">{progressPercent}%</span>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+        <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
+            className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-300"
+            style={{ width: `${progressPercent}%` }}
           />
         </div>
 
-        {/* Scrollable Level Circles */}
-        <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 pt-0.5">
-          {levelStatuses.map((item, idx) => {
-            const isActive = idx === currentIdx;
-            const icon = item.spec?.ic || '📝';
-            const shortTitle = item.spec?.shortTitle || `ด่าน ${idx + 1}`;
+        {/* Scrollable Stage Icons Map (มือถือเลื่อนซ้ายขวาได้ ปุ่มสูง >= 34px) */}
+        <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
+          {stageStatuses.map((st, idx) => {
+            const isCurrent = idx === currentIdx;
+            const icon = st.spec?.ic || '📝';
+            const shortTitle = st.spec?.shortTitle || `ด่าน ${idx + 1}`;
             return (
               <button
-                key={item.field.key}
+                key={st.field.key}
                 type="button"
                 onClick={() => setCurrentIdx(idx)}
-                className={`min-w-[104px] flex-1 px-3 py-2.5 rounded-2xl border-2 text-center transition cursor-pointer flex flex-col items-center justify-center gap-1 relative ${
-                  isActive
-                    ? 'bg-slate-900 text-white border-slate-900 ring-2 ring-teal-400/50 shadow-sm'
-                    : item.done
-                    ? 'bg-emerald-50/80 text-emerald-950 border-emerald-400 hover:bg-emerald-100/70'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-teal-300 hover:bg-slate-50'
+                className={`shrink-0 min-w-[116px] min-h-[44px] px-3 py-2 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-2 ${
+                  isCurrent
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                    : st.done
+                    ? 'bg-emerald-50 text-emerald-950 border-emerald-400 hover:bg-emerald-100/70'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-teal-300'
                 }`}
               >
-                {item.done && (
-                  <span
-                    className="absolute -top-2 -right-1.5 w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-xs font-black flex items-center justify-center shadow-xs"
-                    title="ผ่านด่านนี้แล้ว"
+                <span
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 ${
+                    isCurrent
+                      ? 'bg-white/15'
+                      : st.done
+                      ? 'bg-emerald-200/70'
+                      : 'bg-slate-100'
+                  }`}
+                >
+                  {icon}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-black flex items-center gap-1">
+                    <span>ด่าน {idx + 1}</span>
+                    {st.done && <span>⭐</span>}
+                  </div>
+                  <div
+                    className={`text-xs font-bold truncate max-w-[110px] ${
+                      isCurrent ? 'text-teal-200' : 'text-slate-600'
+                    }`}
                   >
-                    ⭐
-                  </span>
-                )}
-                <span className="text-xl leading-none">{icon}</span>
-                <span className={`text-[11px] font-black ${isActive ? 'text-teal-300' : 'text-slate-400'}`}>
-                  ด่าน {idx + 1}
-                </span>
-                <span className="text-xs font-extrabold leading-tight line-clamp-1">
-                  {shortTitle}
-                </span>
+                    {shortTitle}
+                  </div>
+                </div>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* =====================================================================
-          2. การ์ดด่านปัจจุบัน (Active Level Card — แสดงทีละ 1 ด่าน)
-         ===================================================================== */}
-      {activeField && (
-        <div className="rounded-3xl bg-white border-2 border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-xs">
-          {/* Card Header */}
-          <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
-            <div className="space-y-1 min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xl leading-none">{activeSpec?.ic || '📝'}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-black">
-                  ด่านที่ {currentIdx + 1} จาก {totalLevels}
+      {/* 2. การ์ดด่านปัจจุบัน (Active Stage Card) */}
+      <div className="p-4 sm:p-6 rounded-3xl bg-white border-2 border-slate-200 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-black">
+                {activeSpec?.ic || '📝'} ด่านที่ {currentIdx + 1} จาก {totalStages}
+              </span>
+              {activeStage.done && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">
+                  ⭐ ผ่านด่านนี้แล้ว
                 </span>
-                {activeDone ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-black">
-                    ⭐ ผ่านด่านนี้แล้ว
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">
-                    เติมให้ครบเพื่อรับ ⭐
-                  </span>
-                )}
-              </div>
-              <h5 className="text-sm sm:text-base font-black text-slate-900 leading-snug">
-                {activeField.label}
-              </h5>
+              )}
             </div>
-          </div>
-
-          {/* Legacy Pre-Game Answer Box (ถ้าเคยพิมพ์ไว้ก่อนมีเกมและยังไม่เริ่มเติมช่องใหม่) */}
-          {activeUsesLegacyOnly && (
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-2">
-              <div className="text-xs font-extrabold text-amber-900">
-                📝 คำตอบเดิมที่ท่านเคยบันทึกไว้ (นับว่าผ่านด่านแล้ว สามารถแก้ไขตรงนี้ หรือเติมช่องย่อยด้านล่างเพื่อสร้างใหม่ได้)
-              </div>
-              <textarea
-                rows={3}
-                value={activeFieldVal}
-                onChange={e => onChangeFormData(activeField.key, e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400/30"
-              />
-            </div>
-          )}
-
-          {/* Guided Sub-fields OR Fallback single textarea */}
-          {activeSpec ? (
-            <div className="space-y-4">
-              {/* Head fields */}
-              {activeSpec.head && activeSpec.head.length > 0 && (
-                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3.5">
-                  <div className="text-xs font-black text-slate-600 uppercase tracking-wide">
-                    ข้อมูลตั้งต้นของด่านนี้
-                  </div>
-                  {activeSpec.head.map((subSpec, j) =>
-                    renderSubFieldInput(`${activeField.key}~h~${j}`, subSpec)
-                  )}
-                </div>
-              )}
-
-              {/* Main Single-set or Multi-set fields */}
-              {!isMultiSet ? (
-                <div className="space-y-4">
-                  {activeSpec.s.map((subSpec, j) =>
-                    renderSubFieldInput(`${activeField.key}~0~${j}`, subSpec)
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-3.5">
-                  {Array.from({ length: currentSetCount }).map((_, setIdx) => {
-                    const setTitle = activeSpec.fix
-                      ? activeSpec.fix[setIdx]
-                      : `${activeSpec.rl || 'ชุดที่'} ${setIdx + 1}`;
-                    const setComplete = activeSpec.s.every(
-                      (_, j) => (subData[`${activeField.key}~${setIdx}~${j}`] || '').trim().length > 0
-                    );
-                    const isOptionalExtra = !activeSpec.fix && setIdx >= minSets;
-
-                    return (
-                      <div
-                        key={setIdx}
-                        className={`p-4 rounded-2xl border space-y-3 transition ${
-                          setComplete
-                            ? 'bg-emerald-50/30 border-emerald-300'
-                            : 'bg-slate-50/60 border-slate-200'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${
-                                setComplete ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'
-                              }`}
-                            >
-                              {setComplete ? '✓' : setIdx + 1}
-                            </span>
-                            <span className="text-xs sm:text-sm font-black text-slate-900">
-                              {setTitle}
-                            </span>
-                            {isOptionalExtra && (
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">
-                                ชุดเพิ่มเติม
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {activeSpec.s.map((subSpec, j) =>
-                            renderSubFieldInput(`${activeField.key}~${setIdx}~${j}`, subSpec)
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {/* Add / Remove repeatable sets */}
-                  {!activeSpec.fix && maxSets > minSets && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {currentSetCount < maxSets && (
-                        <button
-                          type="button"
-                          onClick={handleAddSet}
-                          className="min-h-[38px] px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>เพิ่ม{activeSpec.rl || 'ชุด'} (สูงสุด {maxSets})</span>
-                        </button>
-                      )}
-                      {currentSetCount > minSets && (
-                        <button
-                          type="button"
-                          onClick={handleRemoveLastSet}
-                          className="min-h-[38px] px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>ลบชุดล่าสุด</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Tail fields */}
-              {activeSpec.tail && activeSpec.tail.length > 0 && (
-                <div className="p-4 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-3.5">
-                  <div className="text-xs font-black text-sky-900 uppercase tracking-wide">
-                    สรุปปิดท้าย / การติดตามผล
-                  </div>
-                  {activeSpec.tail.map((subSpec, j) =>
-                    renderSubFieldInput(`${activeField.key}~t~${j}`, subSpec)
-                  )}
-                </div>
-              )}
-
-              {/* Unit 3.1 10-minute teaching plan validator */}
-              {teachPlanCheck && (
-                <div
-                  className={`p-3.5 rounded-2xl border text-xs font-bold flex flex-wrap items-center gap-2 ${
-                    teachPlanCheck.overTime || teachPlanCheck.practiceTooShort
-                      ? 'bg-amber-50 border-amber-300 text-amber-900'
-                      : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  }`}
-                >
-                  <Clock className="w-4 h-4 shrink-0" />
-                  <span>เวลารวมแผนถ่ายทอดตอนนี้: {teachPlanCheck.total} / 10 นาที</span>
-                  {teachPlanCheck.overTime && (
-                    <span>• ⚠️ เกิน 10 นาที แนะนำให้ปรับเวลารวมไม่เกิน 10 นาที</span>
-                  )}
-                  {teachPlanCheck.practiceTooShort && (
-                    <span>• ⚠️ ช่วงที่ 3 (ครูลงมือทำเอง) ควรได้อย่างน้อย 5 นาที</span>
-                  )}
-                  {!teachPlanCheck.overTime && !teachPlanCheck.practiceTooShort && teachPlanCheck.total > 0 && (
-                    <span>• ✓ สัดส่วนเวลาเหมาะกับแผนถ่ายทอด 10 นาทีแล้ว</span>
-                  )}
-                </div>
-              )}
-
-              {/* Real-time Warnings (preserved from original form) */}
-              {hasTitleWarning && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>PDPA: พบคำนำหน้าชื่อบุคคล กรุณาใช้ “บทบาท” หรือ “รหัส” แทนชื่อจริง</span>
-                </div>
-              )}
-              {hasBroadWarning && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>พบคำขวัญกว้าง (“เป็นเลิศ/ก้าวไกล/ชั้นนำ/สู่สากล”) แนะนำให้ระบุสิ่งที่นักเรียนทำได้จริง</span>
-                </div>
-              )}
-              {hasWhyNotWarning && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>พบคำถามขึ้นต้น “ทำไมไม่...” แนะนำให้ใช้คำถามเปิด เช่น “เกิดอะไรขึ้นบ้าง / ครูเห็นอะไรในนักเรียน”</span>
-                </div>
-              )}
-
-              {/* Live Composed Text Preview */}
-              <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-teal-300">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5" /> ข้อความรวมของด่านนี้ (ส่งต่อไปตรวจรูบริกและขั้นที่ 5 อัตโนมัติ)
-                  </span>
-                </div>
-                <pre className="text-xs sm:text-sm font-sans whitespace-pre-wrap leading-relaxed text-slate-100/95">
-                  {activeFieldVal.trim() || '— เมื่อท่านเติมช่องด้านบน ระบบจะประกอบเป็นข้อความสมบูรณ์ให้ตรงนี้โดยอัตโนมัติ —'}
-                </pre>
-              </div>
-            </div>
-          ) : (
-            /* Fallback single textarea for fields without game spec */
-            <div className="space-y-2">
-              <textarea
-                rows={activeField.rows || 4}
-                value={activeFieldVal}
-                onChange={e => onChangeFormData(activeField.key, e.target.value)}
-                placeholder={activeField.placeholder}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900 leading-relaxed"
-              />
-            </div>
-          )}
-
-          {/* Prev / Next Level Buttons */}
-          <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              disabled={currentIdx === 0}
-              onClick={() => setCurrentIdx(currentIdx - 1)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-extrabold text-xs sm:text-sm inline-flex items-center gap-1 cursor-pointer transition"
-            >
-              <ChevronLeft className="w-4 h-4" /> ด่านก่อนหน้า
-            </button>
-
-            <span className="text-xs font-bold text-slate-400">
-              ด่าน {currentIdx + 1} / {totalLevels}
-            </span>
-
-            <button
-              type="button"
-              disabled={currentIdx >= totalLevels - 1}
-              onClick={() => setCurrentIdx(currentIdx + 1)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-1 cursor-pointer transition"
-            >
-              ด่านถัดไป <ChevronRight className="w-4 h-4" />
-            </button>
+            <h5 className="text-sm sm:text-base font-black text-slate-900 leading-snug">
+              {activeField.label}
+            </h5>
+            {activeSpec?.guide && (
+              <p className="text-xs text-slate-600 flex items-start gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                <span>{activeSpec.guide}</span>
+              </p>
+            )}
           </div>
         </div>
-      )}
 
-      {/* =====================================================================
-          3. แถบสถานะภารกิจ (เหลืออีกกี่ด่าน / 🏆 ผ่านครบทุกด่านแล้ว)
-         ===================================================================== */}
-      {starsCount === totalLevels ? (
-        <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <Trophy className="w-5 h-5" />
+        {/* คำตอบเดิมก่อนมีเกม (กรณีมีข้อความเดิมและยังไม่เคยใช้ช่องย่อย) */}
+        {showLegacyBox && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-2">
+            <div className="text-xs font-extrabold text-amber-950">
+              📄 พบคำตอบเดิมที่ท่านเคยบันทึกไว้ (ผ่านด่านแล้ว — แก้ไขในกล่องนี้หรือกรอกช่องย่อยด้านล่างแทนได้)
             </div>
-            <div>
-              <div className="text-sm font-black">🏆 ผ่านครบทุกด่านแล้ว! ({starsCount}/{totalLevels} ⭐)</div>
-              <div className="text-xs font-semibold text-emerald-800">
-                ข้อความทุกช่องถูกรวมเรียบร้อย กดปุ่ม “บันทึกร่าง” ด้านล่างเพื่อเปิดเหตุการณ์แทรกได้เลยครับ
+            <textarea
+              rows={3}
+              value={currentComposedValue}
+              onChange={e =>
+                onUpdateFormData(prev => ({
+                  ...prev,
+                  [activeKey]: e.target.value
+                }))
+              }
+              className="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm text-slate-900"
+            />
+          </div>
+        )}
+
+        {/* ช่องเติมของด่าน */}
+        {activeSpec ? (
+          <div className="space-y-4">
+            {/* Head fields */}
+            {activeSpec.head && activeSpec.head.length > 0 && (
+              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3.5">
+                <div className="text-xs font-black text-slate-700">ข้อมูลตั้งต้นของด่าน</div>
+                {activeSpec.head.map((sub, j) => renderSubField(sub, `${activeKey}~h~${j}`))}
               </div>
+            )}
+
+            {/* Main sets (Single or Multi/Fix) */}
+            {!activeSpec.r && !activeSpec.fix ? (
+              <div className="space-y-4">
+                {activeSpec.s.map((sub, j) => renderSubField(sub, `${activeKey}~0~${j}`))}
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {Array.from({ length: setCount }).map((_, i) => {
+                  const setLabel = activeSpec.fix
+                    ? activeSpec.fix[i]
+                    : `${activeSpec.rl || 'ชุดที่'} ${i + 1}`;
+                  const isOptionalSet = i >= minSets;
+                  const setFilled = activeSpec.s.every(
+                    (_, j) => (formData[`${activeKey}~${i}~${j}`] || '').trim().length > 0
+                  );
+
+                  return (
+                    <div
+                      key={`${activeKey}-set-${i}`}
+                      className={`p-4 rounded-2xl border space-y-3 transition ${
+                        setFilled
+                          ? 'bg-emerald-50/30 border-emerald-300'
+                          : 'bg-slate-50/70 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-1.5">
+                          <span>{setLabel}</span>
+                          {isOptionalSet && (
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">
+                              เพิ่มเติม (ไม่บังคับ)
+                            </span>
+                          )}
+                          {setFilled && <span className="text-emerald-600 text-xs">✓</span>}
+                        </div>
+                        {isOptionalSet && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSet(i)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[34px] rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> ลบชุดนี้
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {activeSpec.s.map((sub, j) => renderSubField(sub, `${activeKey}~${i}~${j}`))}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {isRepeatable && setCount < maxSets && (
+                  <button
+                    type="button"
+                    onClick={handleAddSet}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 text-xs font-extrabold cursor-pointer transition"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>
+                      เพิ่ม{activeSpec.rl || 'ชุด'} ({setCount}/{maxSets})
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Tail fields */}
+            {activeSpec.tail && activeSpec.tail.length > 0 && (
+              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3.5">
+                <div className="text-xs font-black text-slate-700">กำหนดการและสรุปท้ายด่าน</div>
+                {activeSpec.tail.map((sub, j) => renderSubField(sub, `${activeKey}~t~${j}`))}
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Fallback กรณีด่านไม่มีสเปกย่อย -> ช่องเดียวอัตโนมัติ */
+          <textarea
+            rows={activeField.rows || 3}
+            value={currentComposedValue}
+            onChange={e =>
+              onUpdateFormData(prev => ({
+                ...prev,
+                [activeKey]: e.target.value
+              }))
+            }
+            placeholder={activeField.placeholder}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900 leading-relaxed"
+          />
+        )}
+
+        {/* คำเตือนต่างๆ ของระบบเดิม + คำเตือนแผน 10 นาที */}
+        {(hasPersonWarning || hasBroadWarning || hasWhyNotWarning || tenMinWarnings.length > 0) && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-1.5 text-xs font-bold text-amber-900">
+            {hasPersonWarning && (
+              <div className="flex items-start gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>PDPA: พบคำนำหน้าชื่อบุคคล กรุณาใช้ “บทบาท” หรือ “รหัส” แทนชื่อจริง</span>
+              </div>
+            )}
+            {hasBroadWarning && (
+              <div className="flex items-start gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>พบคำขวัญกว้าง (“เป็นเลิศ/ก้าวไกล/ชั้นนำ/สู่สากล”) แนะนำให้ระบุสิ่งที่นักเรียนทำได้จริง</span>
+              </div>
+            )}
+            {hasWhyNotWarning && (
+              <div className="flex items-start gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>พบคำถามขึ้นต้น “ทำไมไม่...” แนะนำให้ใช้คำถามเปิด เช่น “เกิดอะไรขึ้นบ้าง”</span>
+              </div>
+            )}
+            {tenMinWarnings.map((msg, i) => (
+              <div key={i} className="flex items-start gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>{msg}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* กล่องข้อความรวมของด่านนี้ (Preview แบบเรียลไทม์) */}
+        <div className="p-3.5 rounded-2xl bg-slate-900 text-slate-100 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-teal-300">
+            <span className="inline-flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5" />
+              ข้อความรวมของด่านที่ {currentIdx + 1} (ระบบส่งต่อไปตรวจในขั้นที่ 5 อัตโนมัติ)
+            </span>
+          </div>
+          <pre className="text-xs text-slate-100 whitespace-pre-wrap font-sans leading-relaxed m-0">
+            {currentComposedValue.trim() || '— ยังไม่มีข้อความ (กรอกช่องด้านบนหรือแตะปุ่มคำช่วยได้เลยครับ) —'}
+          </pre>
+        </div>
+
+        {/* ปุ่มเปลี่ยนด่าน ‹ ด่านก่อนหน้า / ด่านถัดไป › */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            disabled={currentIdx === 0}
+            onClick={() => setCurrentIdx(currentIdx - 1)}
+            className="px-4 py-2 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-extrabold text-xs sm:text-sm inline-flex items-center gap-1 cursor-pointer transition"
+          >
+            <ChevronLeft className="w-4 h-4" /> ด่านก่อนหน้า
+          </button>
+
+          <span className="text-xs font-bold text-slate-400">
+            {currentIdx + 1} / {totalStages}
+          </span>
+
+          <button
+            type="button"
+            disabled={currentIdx === totalStages - 1}
+            onClick={() => setCurrentIdx(currentIdx + 1)}
+            className="px-4 py-2 min-h-[40px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-extrabold text-xs sm:text-sm inline-flex items-center gap-1 cursor-pointer transition"
+          >
+            ด่านถัดไป <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* 3. แถบสถานะรวม (เหลืออีกกี่ด่าน หรือ 🏆 ผ่านครบทุกด่าน) */}
+      {allComplete ? (
+        <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-emerald-950 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <Trophy className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-sm font-black">🏆 ผ่านครบทุกด่านแล้ว! ({starCount}/{totalStages} ⭐)</div>
+            <div className="text-xs font-semibold text-emerald-800">
+              กดปุ่ม “บันทึกร่าง และเปิดการ์ดเหตุการณ์ด่วน ⚡” ด้านล่างเพื่อตอบเหตุการณ์แทรกต่อได้เลยครับ
             </div>
           </div>
         </div>
       ) : (
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-700">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            เหลืออีก {incompleteItems.length} ด่าน:
-          </span>
-          {incompleteItems.map(item => (
-            <button
-              key={item.field.key}
-              type="button"
-              onClick={() => setCurrentIdx(item.idx)}
-              className="min-h-[34px] px-3 py-1 rounded-full bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-slate-200 hover:border-amber-300 font-bold cursor-pointer transition"
-            >
-              {item.spec?.ic || '📝'} ด่าน {item.idx + 1}: {item.spec?.shortTitle || item.field.key}
-            </button>
-          ))}
+        <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong>เหลืออีก {remainingStages.length} ด่านที่ยังกรอกไม่ครบ:</strong>{' '}
+            {remainingStages.map(st => `ด่าน ${st.num} (${st.spec?.shortTitle || st.field.key})`).join(' • ')}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCurrentIdx(remainingStages[0].num - 1)}
+            className="px-3 py-1.5 min-h-[34px] rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs cursor-pointer shrink-0"
+          >
+            ไปด่านที่ยังไม่ครบ →
+          </button>
         </div>
       )}
     </div>

@@ -30,8 +30,8 @@ import { MODULE_SJT_TESTS, loadModuleSJTResult, type ModuleNumber } from '../dat
 import { EvaluatorEngine, type UnitEvaluationResult } from '../utils/evaluatorEngine';
 import { UNIT_STAGE_VIDEOS } from '../data/unitVideosRegistry';
 import { STEP4_GAME_SPECS } from '../data/step4GameSpecs';
-import { ArtifactPdfModal } from './ArtifactPdfModal';
 import { Step4MissionGame } from './Step4MissionGame';
+import { ArtifactPdfModal } from './ArtifactPdfModal';
 import {
   InteractiveUnitVideoCard,
   VoiceNarratorButton,
@@ -66,7 +66,6 @@ interface PersistedUnitState {
   selectedFlaws: string[];
 
   formData: Record<string, string>;
-  gameSubData: Record<string, string>;
   draftSaved: boolean;
   injectedReply: string;
   roleChatReplies: Record<number, string>;
@@ -97,8 +96,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
 }) => {
   const { unitId } = blueprint;
   const stageVideos = UNIT_STAGE_VIDEOS[unitId];
-  const unitGameSpecs = STEP4_GAME_SPECS[unitId];
-  const [copiedAllWork, setCopiedAllWork] = useState(false);
+  const step4GameSpecs = STEP4_GAME_SPECS[unitId];
   const unitDef = UNITS_DATA[unitId];
   const userEmail = profile?.id || profile?.name || 'guest';
   const savedArtifactData = existingSubmission?.formData;
@@ -122,7 +120,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           selectedFlaws: parsed.selectedFlaws || [],
 
           formData: parsed.formData || (savedArtifactData as Record<string, string>) || {},
-          gameSubData: parsed.gameSubData || {},
           draftSaved: !!parsed.draftSaved || !!savedArtifactData,
           injectedReply: parsed.injectedReply || (savedArtifactData?.['คำตอบเหตุการณ์แทรก'] as string) || '',
           roleChatReplies: parsed.roleChatReplies || {},
@@ -156,7 +153,6 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       tappedHotspots: [],
       selectedFlaws: [],
       formData: defaultFormData,
-      gameSubData: {},
       draftSaved: !!savedArtifactData,
       injectedReply: (savedArtifactData?.['คำตอบเหตุการณ์แทรก'] as string) || '',
       roleChatReplies: {},
@@ -180,6 +176,39 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   const [showModelAnswer, setShowModelAnswer] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [copiedAllWork, setCopiedAllWork] = useState(false);
+
+  const cleanFormData = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(state.formData).filter(([k]) => !k.includes('~'))
+      ),
+    [state.formData]
+  );
+
+  const fullWorkCopyText = useMemo(() => {
+    const sections = blueprint.step4.fields.map((f, idx) => {
+      const val = (cleanFormData[f.key] || '').trim() || '(ยังไม่ได้กรอก)';
+      return `【ด่านที่ ${idx + 1}】 ${f.label}\n${val}`;
+    });
+    const reply = (state.injectedReply || '').trim();
+    if (reply) {
+      sections.push(`【คำตอบเหตุการณ์แทรก】\n${reply}`);
+    }
+    return `${blueprint.title}\n${'='.repeat(40)}\n\n${sections.join('\n\n')}`;
+  }, [blueprint.title, blueprint.step4.fields, cleanFormData, state.injectedReply]);
+
+  const handleCopyAllWork = () => {
+    navigator.clipboard
+      ?.writeText(fullWorkCopyText)
+      .then(() => {
+        setCopiedAllWork(true);
+        setTimeout(() => setCopiedAllWork(false), 2000);
+      })
+      .catch(() => {
+        prompt('คัดลอกข้อความชิ้นงานทั้งหมด:', fullWorkCopyText);
+      });
+  };
 
   useEffect(() => {
     setState(loadInitialState());
@@ -227,9 +256,9 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
 
   const autoCheckResults = useMemo(() => {
     const allFieldsFilled = blueprint.step4.fields.every(
-      f => (state.formData[f.key] || '').trim().length >= 4
+      f => (cleanFormData[f.key] || '').trim().length >= 4
     );
-    const combinedValues = Object.values(state.formData).join(' ');
+    const combinedValues = Object.values(cleanFormData).join(' ');
     const noPersonTitle = !PERSON_TITLE_REGEX.test(combinedValues);
     const noBroadVisionWords = !BROAD_VISION_WORDS_REGEX.test(combinedValues);
     const hasNumbers = /[0-9๑-๙]+/.test(combinedValues);
@@ -243,7 +272,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       else if (item.checkFnKey === 'noUnknownSource') passed = allFieldsFilled && noUnknownSource;
       return { label: item.label, passed };
     });
-  }, [blueprint.step4.fields, blueprint.step5.autoChecklistItems, state.formData]);
+  }, [blueprint.step4.fields, blueprint.step5.autoChecklistItems, cleanFormData]);
 
   const activeRoleSequence = useMemo(() => {
     if (!blueprint.step4.roleChatSequences) return null;
@@ -279,7 +308,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       : state.injectedReply;
 
     const payload: Record<string, any> = {
-      ...state.formData,
+      ...cleanFormData,
       คำตอบเหตุการณ์แทรก: combinedReply,
       สะท้อนคิด_1: state.reflection1,
       สะท้อนคิด_2: state.reflection2,
@@ -1103,29 +1132,21 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           )}
 
-          {/* Practice Form Fields (Mission Game when spec exists, otherwise original form) */}
-          {unitGameSpecs ? (
+          {/* Practice Form Fields: Mission-Stage Game (if spec exists) or Standard Form */}
+          {step4GameSpecs ? (
             <Step4MissionGame
-              unitId={unitId}
               fields={blueprint.step4.fields}
-              specsByKey={unitGameSpecs}
+              stageSpecs={step4GameSpecs}
               formData={state.formData}
-              subData={state.gameSubData || {}}
-              onChangeFormData={(fieldKey, value) =>
+              onUpdateFormData={updater =>
                 setState(prev => ({
                   ...prev,
-                  formData: { ...prev.formData, [fieldKey]: value }
+                  formData: updater(prev.formData)
                 }))
               }
-              onChangeSubData={(nextSubData, composedFieldKey, composedValue) =>
-                setState(prev => ({
-                  ...prev,
-                  gameSubData: nextSubData,
-                  formData: composedFieldKey
-                    ? { ...prev.formData, [composedFieldKey]: composedValue ?? '' }
-                    : prev.formData
-                }))
-              }
+              personTitleRegex={PERSON_TITLE_REGEX}
+              broadVisionRegex={BROAD_VISION_WORDS_REGEX}
+              whyNotRegex={WHY_NOT_QUESTION_REGEX}
             />
           ) : (
             <div className="space-y-4">
@@ -1300,73 +1321,50 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step5.goalText}</h4>
           </div>
 
-          {/* 5.0 สรุปข้อความรวมทุกด่านจากขั้นที่ 4 + ปุ่มคัดลอกงานทั้งหมด */}
-          {unitGameSpecs && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                  📋 สรุปชิ้นงานรวมจากทุกด่าน (ขั้นที่ 4)
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const allSections = blueprint.step4.fields.map((f, idx) => {
-                      const title = unitGameSpecs[f.key]?.shortTitle || f.label;
-                      const body = (state.formData[f.key] || '').trim() || '(ยังไม่ได้กรอก)';
-                      return `ด่าน ${idx + 1}: ${title}\n${body}`;
-                    });
-                    if (state.injectedReply.trim()) {
-                      allSections.push(`คำตอบเหตุการณ์แทรก:\n${state.injectedReply.trim()}`);
-                    }
-                    const fullText = `${blueprint.title}\n\n${allSections.join('\n\n')}`;
-                    navigator.clipboard?.writeText(fullText).then(() => {
-                      setCopiedAllWork(true);
-                      setTimeout(() => setCopiedAllWork(false), 2000);
-                    }).catch(() => {
-                      // fallback ignored
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold cursor-pointer transition"
-                >
-                  {copiedAllWork ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">คัดลอกงานครบทุกด่านแล้ว</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>คัดลอกงานทั้งหมด</span>
-                    </>
-                  )}
-                </button>
+          {/* 5.0 สรุปข้อความชิ้นงานรวมทุกด่าน + ปุ่มคัดลอกงานทั้งหมด */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-teal-600" />
+                <span>ข้อความชิ้นงานรวมทุกด่าน (พร้อมตรวจและคัดลอก)</span>
               </div>
-              <div className="grid grid-cols-1 gap-2.5">
-                {blueprint.step4.fields.map((f, idx) => {
-                  const spec = unitGameSpecs[f.key];
-                  const val = (state.formData[f.key] || '').trim();
-                  return (
-                    <div key={f.key} className="p-3 rounded-xl bg-white border border-slate-200/90 space-y-1">
-                      <div className="text-xs font-black text-slate-900">
-                        {spec?.ic || '📝'} ด่าน {idx + 1}: {spec?.shortTitle || f.label}
-                      </div>
-                      <pre className="text-xs text-slate-700 font-sans whitespace-pre-wrap leading-relaxed">
-                        {val || '— ยังไม่ได้กรอก —'}
-                      </pre>
-                    </div>
-                  );
-                })}
-                {state.injectedReply.trim() && (
-                  <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
-                    <div className="text-xs font-black text-amber-950">⚡ คำตอบเหตุการณ์แทรก</div>
-                    <pre className="text-xs text-amber-900 font-sans whitespace-pre-wrap leading-relaxed">
-                      {state.injectedReply.trim()}
-                    </pre>
-                  </div>
+              <button
+                type="button"
+                onClick={handleCopyAllWork}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-xl bg-white hover:bg-teal-50 text-slate-800 border border-slate-300 hover:border-teal-400 text-xs font-bold cursor-pointer transition"
+              >
+                {copiedAllWork ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">คัดลอกครบทุกด่านแล้ว</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-teal-600" />
+                    <span>คัดลอกงานทั้งหมด</span>
+                  </>
                 )}
-              </div>
+              </button>
             </div>
-          )}
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {blueprint.step4.fields.map((f, idx) => (
+                <div key={f.key} className="p-3 rounded-xl bg-white border border-slate-200/80 text-xs">
+                  <div className="font-extrabold text-slate-900 mb-1">
+                    {idx + 1}. {f.label}
+                  </div>
+                  <div className="text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    {(cleanFormData[f.key] || '').trim() || <span className="text-slate-400">(ยังไม่ได้กรอก)</span>}
+                  </div>
+                </div>
+              ))}
+              {state.injectedReply.trim() && (
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+                  <div className="font-extrabold text-amber-950 mb-1">⚡ คำตอบเหตุการณ์แทรก</div>
+                  <div className="text-slate-800 whitespace-pre-wrap leading-relaxed">{state.injectedReply}</div>
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* 5.1 Self-Assessment & Checklist */}
           <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
@@ -1660,7 +1658,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           submission={{
             unitId,
             formData: {
-              ...state.formData,
+              ...cleanFormData,
               คำตอบเหตุการณ์แทรก: state.injectedReply
             },
             rubricScores: state.firstEvaluation?.scores || existingSubmission?.rubricScores || {},
