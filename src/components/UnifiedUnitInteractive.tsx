@@ -19,7 +19,9 @@ import {
   ChevronRight,
   Info,
   Printer,
-  KeyRound
+  KeyRound,
+  Copy,
+  Check
 } from 'lucide-react';
 import type { UnitBlueprintConfig } from '../data/unit1_2_to_1_3Data';
 import type { UserProfile, UnitSubmission } from '../types';
@@ -27,7 +29,9 @@ import { UNITS_DATA } from '../data/modulesData';
 import { MODULE_SJT_TESTS, loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
 import { EvaluatorEngine, type UnitEvaluationResult } from '../utils/evaluatorEngine';
 import { UNIT_STAGE_VIDEOS } from '../data/unitVideosRegistry';
+import { STEP4_GAME_SPECS } from '../data/step4GameSpecs';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
+import { Step4MissionGame } from './Step4MissionGame';
 import {
   InteractiveUnitVideoCard,
   VoiceNarratorButton,
@@ -62,6 +66,7 @@ interface PersistedUnitState {
   selectedFlaws: string[];
 
   formData: Record<string, string>;
+  gameSubData: Record<string, string>;
   draftSaved: boolean;
   injectedReply: string;
   roleChatReplies: Record<number, string>;
@@ -92,6 +97,8 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
 }) => {
   const { unitId } = blueprint;
   const stageVideos = UNIT_STAGE_VIDEOS[unitId];
+  const unitGameSpecs = STEP4_GAME_SPECS[unitId];
+  const [copiedAllWork, setCopiedAllWork] = useState(false);
   const unitDef = UNITS_DATA[unitId];
   const userEmail = profile?.id || profile?.name || 'guest';
   const savedArtifactData = existingSubmission?.formData;
@@ -115,6 +122,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           selectedFlaws: parsed.selectedFlaws || [],
 
           formData: parsed.formData || (savedArtifactData as Record<string, string>) || {},
+          gameSubData: parsed.gameSubData || {},
           draftSaved: !!parsed.draftSaved || !!savedArtifactData,
           injectedReply: parsed.injectedReply || (savedArtifactData?.['คำตอบเหตุการณ์แทรก'] as string) || '',
           roleChatReplies: parsed.roleChatReplies || {},
@@ -148,6 +156,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       tappedHotspots: [],
       selectedFlaws: [],
       formData: defaultFormData,
+      gameSubData: {},
       draftSaved: !!savedArtifactData,
       injectedReply: (savedArtifactData?.['คำตอบเหตุการณ์แทรก'] as string) || '',
       roleChatReplies: {},
@@ -248,9 +257,9 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   const handleSaveStep4Draft = () => {
     const combinedReply = activeRoleSequence
       ? [1, 2, 3]
-          .map(idx => `ข้อความที่ ${idx}: ${state.roleChatReplies[idx] || ''}`)
-          .join('\n')
-          .trim()
+        .map(idx => `ข้อความที่ ${idx}: ${state.roleChatReplies[idx] || ''}`)
+        .join('\n')
+        .trim()
       : state.injectedReply;
 
     setState(prev => ({
@@ -264,9 +273,9 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   const handleFirstSubmitWork = () => {
     const combinedReply = activeRoleSequence
       ? [1, 2, 3]
-          .map(idx => `ข้อความที่ ${idx}: ${state.roleChatReplies[idx] || ''}`)
-          .join('\n')
-          .trim()
+        .map(idx => `ข้อความที่ ${idx}: ${state.roleChatReplies[idx] || ''}`)
+        .join('\n')
+        .trim()
       : state.injectedReply;
 
     const payload: Record<string, any> = {
@@ -439,22 +448,20 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                   setStatusBanner(null);
                   setActiveStage(st.key);
                 }}
-                className={`px-3 py-2.5 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 ${
-                  isCurrent
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                    : st.done
+                className={`px-3 py-2.5 rounded-2xl border text-left transition cursor-pointer flex items-center gap-2 ${isCurrent
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                  : st.done
                     ? 'bg-emerald-50/70 text-emerald-950 border-emerald-200 hover:bg-emerald-100/60'
                     : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
-                    isCurrent
-                      ? 'bg-teal-400 text-slate-950'
-                      : st.done
+                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${isCurrent
+                    ? 'bg-teal-400 text-slate-950'
+                    : st.done
                       ? 'bg-emerald-600 text-white'
                       : 'bg-slate-200 text-slate-600'
-                  }`}
+                    }`}
                 >
                   {st.done && !isCurrent ? '✓' : st.num}
                 </span>
@@ -549,20 +556,18 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setState(prev => ({ ...prev, step1ChoiceId: opt.id }))}
-                    className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-sky-50/70 border-sky-500 ring-2 ring-sky-500/15'
-                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
-                    }`}
+                    className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer ${isSelected
+                      ? 'bg-sky-50/70 border-sky-500 ring-2 ring-sky-500/15'
+                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                      }`}
                   >
                     <div className="text-xs sm:text-sm font-bold text-slate-900">{opt.label}</div>
                     {isSelected && opt.immediateConsequence && (
                       <div
-                        className={`mt-2.5 p-3 rounded-xl text-xs leading-relaxed ${
-                          opt.isRecommended
-                            ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
-                            : 'bg-amber-50 text-amber-900 border border-amber-200'
-                        }`}
+                        className={`mt-2.5 p-3 rounded-xl text-xs leading-relaxed ${opt.isRecommended
+                          ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-900 border border-amber-200'
+                          }`}
                       >
                         <strong>ผลที่เกิดขึ้น:</strong> {opt.immediateConsequence}
                       </div>
@@ -613,11 +618,10 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                   key={val}
                   type="button"
                   onClick={() => setState(prev => ({ ...prev, preConfidence: val }))}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                    state.preConfidence === val
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${state.preConfidence === val
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
                 >
                   ระดับ {val} {val === 1 ? '(น้อยที่สุด)' : val === 5 ? '(มั่นใจมาก)' : ''}
                 </button>
@@ -658,11 +662,10 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setStep2Tab(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                    step2Tab === tab.id
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step2Tab === tab.id
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -733,11 +736,10 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                             setState(prev => ({ ...prev, openedCards: [...prev.openedCards, card.id] }));
                           }
                         }}
-                        className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
-                          isOpen
-                            ? 'bg-sky-50/50 border-sky-300'
-                            : 'bg-slate-50 border-slate-200 hover:border-sky-300'
-                        }`}
+                        className={`p-4 rounded-2xl border text-left transition cursor-pointer ${isOpen
+                          ? 'bg-sky-50/50 border-sky-300'
+                          : 'bg-slate-50 border-slate-200 hover:border-sky-300'
+                          }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-extrabold text-xs sm:text-sm text-slate-900">{card.title}</span>
@@ -824,13 +826,12 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                                     sortingAnswers: { ...prev.sortingAnswers, [item.id]: cat }
                                   }))
                                 }
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                                  active
-                                    ? isCorrect
-                                      ? 'bg-emerald-600 text-white border-emerald-600'
-                                      : 'bg-rose-600 text-white border-rose-600'
-                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                                }`}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${active
+                                  ? isCorrect
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : 'bg-rose-600 text-white border-rose-600'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                                  }`}
                               >
                                 {cat}
                               </button>
@@ -839,9 +840,8 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                         </div>
                         {chosenCat && (
                           <div
-                            className={`p-2.5 rounded-xl text-xs font-semibold ${
-                              isCorrect ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
-                            }`}
+                            className={`p-2.5 rounded-xl text-xs font-semibold ${isCorrect ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
+                              }`}
                           >
                             {isCorrect ? '✓ ถูกต้อง! ' : `เฉลยคือ “${item.correctCategory}” — `}
                             {item.reason}
@@ -889,18 +889,16 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep3Tab('example')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                    step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   {stageVideos?.step3 ? '🎬 1. ดูคลิปตัวอย่าง' : '🔍 1. ตัวอย่างชิ้นงานดี'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep3Tab('flaw')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                    step3Tab === 'flaw' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step3Tab === 'flaw' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                    }`}
                 >
                   ⚡ 2. จับจุดผิดพลาด
                 </button>
@@ -960,11 +958,10 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                                 setState(prev => ({ ...prev, tappedHotspots: [...prev.tappedHotspots, hs.id] }));
                               }
                             }}
-                            className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${
-                              tapped
-                                ? 'bg-emerald-50/50 border-emerald-300'
-                                : 'bg-slate-50 border-slate-200 hover:border-teal-300'
-                            }`}
+                            className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-2 ${tapped
+                              ? 'bg-emerald-50/50 border-emerald-300'
+                              : 'bg-slate-50 border-slate-200 hover:border-teal-300'
+                              }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold text-slate-900">
@@ -1022,22 +1019,20 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                             setState(prev => ({ ...prev, selectedFlaws: [...prev.selectedFlaws, flaw.id] }));
                           }
                         }}
-                        className={`w-full text-left p-3.5 rounded-2xl bg-white border transition cursor-pointer ${
-                          selected
-                            ? flaw.isFlawed
-                              ? 'border-rose-400 ring-2 ring-rose-400/15'
-                              : 'border-emerald-400 ring-2 ring-emerald-400/15'
-                            : 'border-slate-200 hover:border-amber-400'
-                        }`}
+                        className={`w-full text-left p-3.5 rounded-2xl bg-white border transition cursor-pointer ${selected
+                          ? flaw.isFlawed
+                            ? 'border-rose-400 ring-2 ring-rose-400/15'
+                            : 'border-emerald-400 ring-2 ring-emerald-400/15'
+                          : 'border-slate-200 hover:border-amber-400'
+                          }`}
                       >
                         <div className="text-xs sm:text-sm font-bold text-slate-900">
                           [{flaw.field}] {flaw.text}
                         </div>
                         {selected && (
                           <div
-                            className={`mt-2 text-xs font-bold ${
-                              flaw.isFlawed ? 'text-rose-700' : 'text-emerald-700'
-                            }`}
+                            className={`mt-2 text-xs font-bold ${flaw.isFlawed ? 'text-rose-700' : 'text-emerald-700'
+                              }`}
                           >
                             {flaw.explanation}
                           </div>
@@ -1108,81 +1103,106 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           )}
 
-          {/* Practice Form Fields (All original fields preserved) */}
-          <div className="space-y-4">
-            {blueprint.step4.fields.map(field => {
-              const val = state.formData[field.key] || '';
-              const hasTitleWarning = field.warnIfStartsWithPersonTitle && PERSON_TITLE_REGEX.test(val);
-              const hasBroadWarning = field.warnIfBroadVisionWords && BROAD_VISION_WORDS_REGEX.test(val);
-              const hasWhyNotWarning = field.warnIfWhyNotQuestion && WHY_NOT_QUESTION_REGEX.test(val);
+          {/* Practice Form Fields (Mission Game when spec exists, otherwise original form) */}
+          {unitGameSpecs ? (
+            <Step4MissionGame
+              unitId={unitId}
+              fields={blueprint.step4.fields}
+              specsByKey={unitGameSpecs}
+              formData={state.formData}
+              subData={state.gameSubData || {}}
+              onChangeFormData={(fieldKey, value) =>
+                setState(prev => ({
+                  ...prev,
+                  formData: { ...prev.formData, [fieldKey]: value }
+                }))
+              }
+              onChangeSubData={(nextSubData, composedFieldKey, composedValue) =>
+                setState(prev => ({
+                  ...prev,
+                  gameSubData: nextSubData,
+                  formData: composedFieldKey
+                    ? { ...prev.formData, [composedFieldKey]: composedValue ?? '' }
+                    : prev.formData
+                }))
+              }
+            />
+          ) : (
+            <div className="space-y-4">
+              {blueprint.step4.fields.map(field => {
+                const val = state.formData[field.key] || '';
+                const hasTitleWarning = field.warnIfStartsWithPersonTitle && PERSON_TITLE_REGEX.test(val);
+                const hasBroadWarning = field.warnIfBroadVisionWords && BROAD_VISION_WORDS_REGEX.test(val);
+                const hasWhyNotWarning = field.warnIfWhyNotQuestion && WHY_NOT_QUESTION_REGEX.test(val);
 
-              return (
-                <div key={field.key} className="space-y-1.5">
-                  <label className="block text-xs sm:text-sm font-extrabold text-slate-900">{field.label}</label>
-                  {field.type === 'select' && field.options ? (
-                    <select
-                      value={val}
-                      onChange={e =>
-                        setState(prev => ({
-                          ...prev,
-                          formData: { ...prev.formData, [field.key]: e.target.value }
-                        }))
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900"
-                    >
-                      {field.options.map(opt => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  ) : field.type === 'text' ? (
-                    <input
-                      type="text"
-                      value={val}
-                      onChange={e =>
-                        setState(prev => ({
-                          ...prev,
-                          formData: { ...prev.formData, [field.key]: e.target.value }
-                        }))
-                      }
-                      placeholder={field.placeholder}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900"
-                    />
-                  ) : (
-                    <textarea
-                      rows={field.rows || 3}
-                      value={val}
-                      onChange={e =>
-                        setState(prev => ({
-                          ...prev,
-                          formData: { ...prev.formData, [field.key]: e.target.value }
-                        }))
-                      }
-                      placeholder={field.placeholder}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900 leading-relaxed"
-                    />
-                  )}
+                return (
+                  <div key={field.key} className="space-y-1.5">
+                    <label className="block text-xs sm:text-sm font-extrabold text-slate-900">{field.label}</label>
+                    {field.type === 'select' && field.options ? (
+                      <select
+                        value={val}
+                        onChange={e =>
+                          setState(prev => ({
+                            ...prev,
+                            formData: { ...prev.formData, [field.key]: e.target.value }
+                          }))
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900"
+                      >
+                        {field.options.map(opt => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    ) : field.type === 'text' ? (
+                      <input
+                        type="text"
+                        value={val}
+                        onChange={e =>
+                          setState(prev => ({
+                            ...prev,
+                            formData: { ...prev.formData, [field.key]: e.target.value }
+                          }))
+                        }
+                        placeholder={field.placeholder}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900"
+                      />
+                    ) : (
+                      <textarea
+                        rows={field.rows || 3}
+                        value={val}
+                        onChange={e =>
+                          setState(prev => ({
+                            ...prev,
+                            formData: { ...prev.formData, [field.key]: e.target.value }
+                          }))
+                        }
+                        placeholder={field.placeholder}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-xs sm:text-sm text-slate-900 leading-relaxed"
+                      />
+                    )}
 
-                  {hasTitleWarning && (
-                    <div className="text-xs font-semibold text-amber-700">
-                      ⚠️ PDPA: พบคำนำหน้าชื่อบุคคล กรุณาใช้ “บทบาท” หรือ “รหัส” แทนชื่อจริง
-                    </div>
-                  )}
-                  {hasBroadWarning && (
-                    <div className="text-xs font-semibold text-amber-700">
-                      ⚠️ พบคำขวัญกว้าง (“เป็นเลิศ/ก้าวไกล/ชั้นนำ/สู่สากล”) แนะนำให้ระบุสิ่งที่นักเรียนทำได้จริง
-                    </div>
-                  )}
-                  {hasWhyNotWarning && (
-                    <div className="text-xs font-semibold text-amber-700">
-                      ⚠️ พบคำถามขึ้นต้น “ทำไมไม่...” แนะนำให้ใช้คำถามเปิด เช่น “เกิดอะไรขึ้นบ้าง / ครูเห็นอะไรในนักเรียน”
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    {hasTitleWarning && (
+                      <div className="text-xs font-semibold text-amber-700">
+                        ⚠️ PDPA: พบคำนำหน้าชื่อบุคคล กรุณาใช้ “บทบาท” หรือ “รหัส” แทนชื่อจริง
+                      </div>
+                    )}
+                    {hasBroadWarning && (
+                      <div className="text-xs font-semibold text-amber-700">
+                        ⚠️ พบคำขวัญกว้าง (“เป็นเลิศ/ก้าวไกล/ชั้นนำ/สู่สากล”) แนะนำให้ระบุสิ่งที่นักเรียนทำได้จริง
+                      </div>
+                    )}
+                    {hasWhyNotWarning && (
+                      <div className="text-xs font-semibold text-amber-700">
+                        ⚠️ พบคำถามขึ้นต้น “ทำไมไม่...” แนะนำให้ใช้คำถามเปิด เช่น “เกิดอะไรขึ้นบ้าง / ครูเห็นอะไรในนักเรียน”
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
@@ -1280,6 +1300,74 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step5.goalText}</h4>
           </div>
 
+          {/* 5.0 สรุปข้อความรวมทุกด่านจากขั้นที่ 4 + ปุ่มคัดลอกงานทั้งหมด */}
+          {unitGameSpecs && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs sm:text-sm font-extrabold text-slate-900">
+                  📋 สรุปชิ้นงานรวมจากทุกด่าน (ขั้นที่ 4)
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const allSections = blueprint.step4.fields.map((f, idx) => {
+                      const title = unitGameSpecs[f.key]?.shortTitle || f.label;
+                      const body = (state.formData[f.key] || '').trim() || '(ยังไม่ได้กรอก)';
+                      return `ด่าน ${idx + 1}: ${title}\n${body}`;
+                    });
+                    if (state.injectedReply.trim()) {
+                      allSections.push(`คำตอบเหตุการณ์แทรก:\n${state.injectedReply.trim()}`);
+                    }
+                    const fullText = `${blueprint.title}\n\n${allSections.join('\n\n')}`;
+                    navigator.clipboard?.writeText(fullText).then(() => {
+                      setCopiedAllWork(true);
+                      setTimeout(() => setCopiedAllWork(false), 2000);
+                    }).catch(() => {
+                      // fallback ignored
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold cursor-pointer transition"
+                >
+                  {copiedAllWork ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">คัดลอกงานครบทุกด่านแล้ว</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>คัดลอกงานทั้งหมด</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5">
+                {blueprint.step4.fields.map((f, idx) => {
+                  const spec = unitGameSpecs[f.key];
+                  const val = (state.formData[f.key] || '').trim();
+                  return (
+                    <div key={f.key} className="p-3 rounded-xl bg-white border border-slate-200/90 space-y-1">
+                      <div className="text-xs font-black text-slate-900">
+                        {spec?.ic || '📝'} ด่าน {idx + 1}: {spec?.shortTitle || f.label}
+                      </div>
+                      <pre className="text-xs text-slate-700 font-sans whitespace-pre-wrap leading-relaxed">
+                        {val || '— ยังไม่ได้กรอก —'}
+                      </pre>
+                    </div>
+                  );
+                })}
+                {state.injectedReply.trim() && (
+                  <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
+                    <div className="text-xs font-black text-amber-950">⚡ คำตอบเหตุการณ์แทรก</div>
+                    <pre className="text-xs text-amber-900 font-sans whitespace-pre-wrap leading-relaxed">
+                      {state.injectedReply.trim()}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* 5.1 Self-Assessment & Checklist */}
           <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
             <div className="text-xs sm:text-sm font-extrabold text-slate-900">
@@ -1302,11 +1390,10 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                         onClick={() =>
                           setState(prev => ({ ...prev, selfRatings: { ...prev.selfRatings, [r.id]: sc } }))
                         }
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer ${
-                          state.selfRatings[r.id] === sc
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer ${state.selfRatings[r.id] === sc
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
                       >
                         {sc} คะแนน
                       </button>
@@ -1320,9 +1407,8 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
               {autoCheckResults.map((ac, idx) => (
                 <div
                   key={idx}
-                  className={`flex items-center gap-2 text-xs font-semibold ${
-                    ac.passed ? 'text-emerald-700' : 'text-amber-700'
-                  }`}
+                  className={`flex items-center gap-2 text-xs font-semibold ${ac.passed ? 'text-emerald-700' : 'text-amber-700'
+                    }`}
                 >
                   {ac.passed ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                   <span>{ac.label}</span>
@@ -1522,11 +1608,10 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                     key={val}
                     type="button"
                     onClick={() => setState(prev => ({ ...prev, postConfidence: val }))}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                      state.postConfidence === val
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
+                    className={`px-4 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${state.postConfidence === val
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
                   >
                     ระดับ {val}
                   </button>
