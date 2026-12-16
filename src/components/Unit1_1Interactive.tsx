@@ -583,7 +583,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
               preload="metadata"
               className="w-full max-h-[460px] bg-black block"
             >
-              <source src="/videos/unit1_1_step1.mp4" type="video/mp4" />
+              <source src="./videos/unit1_1_step1.mp4" type="video/mp4" />
               เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
             </video>
           </div>
@@ -755,7 +755,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
                   preload="metadata"
                   className="w-full max-h-[480px] bg-black block"
                 >
-                  <source src="/videos/unit1_1_step2.mp4" type="video/mp4" />
+                  <source src="./videos/unit1_1_step2.mp4" type="video/mp4" />
                   เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
                 </video>
               </div>
@@ -1039,7 +1039,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
                   preload="metadata"
                   className="w-full max-h-[480px] bg-black block"
                 >
-                  <source src="/videos/unit1_1_step3.mp4" type="video/mp4" />
+                  <source src="./videos/unit1_1_step3.mp4" type="video/mp4" />
                   เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
                 </video>
               </div>

@@ -10,29 +10,29 @@ export interface UnitStageVideos {
  */
 export const UNIT_STAGE_VIDEOS: Record<string, UnitStageVideos> = {
   '1.1': {
-    step1: '/videos/unit1_1_step1.mp4',
-    step2: '/videos/unit1_1_step2.mp4',
-    step3: '/videos/unit1_1_step3.mp4'
+    step1: './videos/unit1_1_step1.mp4',
+    step2: './videos/unit1_1_step2.mp4',
+    step3: './videos/unit1_1_step3.mp4'
   },
   '1.2': {
-    step1: '/videos/unit1_2_step1.mp4',
-    step2: '/videos/unit1_2_step2.mp4',
-    step3: '/videos/unit1_2_step3.mp4'
+    step1: './videos/unit1_2_step1.mp4',
+    step2: './videos/unit1_2_step2.mp4',
+    step3: './videos/unit1_2_step3.mp4'
   },
   '1.3': {
-    step1: '/videos/unit1_3_step1.mp4',
-    step2: '/videos/unit1_3_step2.mp4',
-    step3: '/videos/unit1_3_step3.mp4'
+    step1: './videos/unit1_3_step1.mp4',
+    step2: './videos/unit1_3_step2.mp4',
+    step3: './videos/unit1_3_step3.mp4'
   },
   '2.1': {
-    step1: '/videos/unit2_1_step1.mp4',
-    step2: '/videos/unit2_1_step2.mp4',
-    step3: '/videos/unit2_1_step3.mp4'
+    step1: './videos/unit2_1_step1.mp4',
+    step2: './videos/unit2_1_step2.mp4',
+    step3: './videos/unit2_1_step3.mp4'
   },
   '2.2': {
-    step1: '/videos/unit2_2_step1.mp4',
-    step2: '/videos/unit2_2_step2.mp4',
-    step3: '/videos/unit2_2_step3.mp4'
+    step1: './videos/unit2_2_step1.mp4',
+    step2: './videos/unit2_2_step2.mp4',
+    step3: './videos/unit2_2_step3.mp4'
   }
 };
 

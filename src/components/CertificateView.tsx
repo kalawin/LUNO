@@ -293,7 +293,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
               <div className="flex flex-col items-center">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 shadow-xs border border-amber-200/80 flex items-center justify-center">
                   <img
-                    src="/logos/kku-logo.png"
+                    src="./logos/kku-logo.png"
                     alt="ตราสัญลักษณ์มหาวิทยาลัยขอนแก่น"
                     className="max-w-full max-h-full object-contain"
                   />
@@ -303,7 +303,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
               <div className="flex flex-col items-center">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 shadow-xs border border-amber-200/80 flex items-center justify-center">
                   <img
-                    src="/logos/ed-kku-logo.jpg"
+                    src="./logos/ed-kku-logo.jpg"
                     alt="ตราสัญลักษณ์คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น"
                     className="max-w-full max-h-full object-contain"
                   />
@@ -313,7 +313,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
               <div className="flex flex-col items-center">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 shadow-xs border border-amber-200/80 flex items-center justify-center">
                   <img
-                    src="/logos/obec-logo.jpg"
+                    src="./logos/obec-logo.jpg"
                     alt="ตราสัญลักษณ์สำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน สพป.ขอนแก่น เขต 1"
                     className="max-w-full max-h-full object-contain"
                   />

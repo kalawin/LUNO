@@ -53,6 +53,7 @@ export function printElementById(
     <html lang="th">
       <head>
         <meta charset="UTF-8" />
+        <base href="${window.location.href}" />
         <title>${printTitle}</title>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
