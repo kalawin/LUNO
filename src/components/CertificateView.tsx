@@ -562,10 +562,16 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           </div>
 
           {/* ส่วนลงนาม 2 ท่านแบบสมมาตรกึ่งกลางด้านล่าง */}
-          <div className="grid grid-cols-2 gap-6 sm:gap-12 pt-2 sm:pt-3 max-w-4xl mx-auto w-full items-start">
+          <div className="grid grid-cols-2 gap-6 sm:gap-12 pt-1 sm:pt-2 max-w-4xl mx-auto w-full items-start">
             {/* ผู้ลงนามที่ 1 */}
             <div className="flex flex-col items-center text-center">
-              <div className="h-9 sm:h-11 w-44 sm:w-52 border-b border-dotted border-slate-400 mb-1.5" />
+              <div className="h-12 sm:h-14 w-48 sm:w-56 border-b border-dotted border-slate-400 mb-1.5 flex items-end justify-center pb-0.5">
+                <img
+                  src="./signatures/sign-issara.jpg"
+                  alt="ลายเซ็น รศ.ดร.อิศรา ก้านจักร"
+                  className="max-h-12 sm:max-h-14 w-auto object-contain mix-blend-multiply select-none pointer-events-none"
+                />
+              </div>
               <div className="text-xs sm:text-sm font-extrabold text-[#0f2342]">
                 (รศ.ดร.อิศรา ก้านจักร)
               </div>
@@ -578,7 +584,13 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
             {/* ผู้ลงนามที่ 2 */}
             <div className="flex flex-col items-center text-center">
-              <div className="h-9 sm:h-11 w-44 sm:w-52 border-b border-dotted border-slate-400 mb-1.5" />
+              <div className="h-12 sm:h-14 w-48 sm:w-56 border-b border-dotted border-slate-400 mb-1.5 flex items-end justify-center pb-0.5">
+                <img
+                  src="./signatures/sign-dawruwan.jpg"
+                  alt="ลายเซ็น ผศ.ดร.ดาวรุวรรณ ถวิลการ"
+                  className="max-h-11 sm:max-h-13 w-auto object-contain mix-blend-multiply select-none pointer-events-none"
+                />
+              </div>
               <div className="text-xs sm:text-sm font-extrabold text-[#0f2342]">
                 (ผศ.ดร.ดาวรุวรรณ ถวิลการ)
               </div>
