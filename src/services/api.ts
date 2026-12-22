@@ -353,7 +353,9 @@ export class ApiService {
           key &&
           (key.startsWith('luno_unit_') ||
             key.startsWith('luno_unit1_1_') ||
-            key.startsWith('luno_module_'))
+            key.startsWith('luno_module_') ||
+            key === 'luno-m3' ||
+            key.startsWith('luno-m3_'))
         ) {
           keysToRemove.push(key);
         }

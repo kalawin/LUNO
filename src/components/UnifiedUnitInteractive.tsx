@@ -31,6 +31,8 @@ import { EvaluatorEngine, type UnitEvaluationResult } from '../utils/evaluatorEn
 import { UNIT_STAGE_VIDEOS } from '../data/unitVideosRegistry';
 import { STEP4_GAME_SPECS } from '../data/step4GameSpecs';
 import { Step4MissionGame } from './Step4MissionGame';
+import { Module3Step3Game } from './Module3Step3Game';
+import { Module3Step4Game } from './Module3Step4Game';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import {
   InteractiveUnitVideoCard,
@@ -97,6 +99,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   const { unitId } = blueprint;
   const stageVideos = UNIT_STAGE_VIDEOS[unitId];
   const step4GameSpecs = STEP4_GAME_SPECS[unitId];
+  const isModule3Unit = unitId === '3.1' || unitId === '3.2';
   const unitDef = UNITS_DATA[unitId];
   const userEmail = profile?.id || profile?.name || 'guest';
   const savedArtifactData = existingSubmission?.formData;
@@ -913,35 +916,54 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
               <span className="text-xs font-extrabold text-teal-700">ขั้นที่ 3 จาก 5 • ดูตัวอย่าง ({blueprint.step3.timeText})</span>
               <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">{blueprint.step3.goalText}</h4>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
-                <button
-                  type="button"
-                  onClick={() => setStep3Tab('example')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                >
-                  {stageVideos?.step3 ? '🎬 1. ดูคลิปตัวอย่าง' : '🔍 1. ตัวอย่างชิ้นงานดี'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep3Tab('flaw')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step3Tab === 'flaw' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                >
-                  ⚡ 2. จับจุดผิดพลาด
-                </button>
+            {!isModule3Unit && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setStep3Tab('example')}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step3Tab === 'example' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                  >
+                    {stageVideos?.step3 ? '🎬 1. ดูคลิปตัวอย่าง' : '🔍 1. ตัวอย่างชิ้นงานดี'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStep3Tab('flaw')}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${step3Tab === 'flaw' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                  >
+                    ⚡ 2. จับจุดผิดพลาด
+                  </button>
+                </div>
+                {!stageVideos?.step3 && (
+                  <VoiceNarratorButton
+                    text={blueprint.step3.hotspots.map((h, i) => `จุดที่ ${i + 1} ${h.field}: ${h.hotspotExplanation}`).join(' ')}
+                    label="ฟังคำอธิบาย"
+                  />
+                )}
               </div>
-              {!stageVideos?.step3 && (
-                <VoiceNarratorButton
-                  text={blueprint.step3.hotspots.map((h, i) => `จุดที่ ${i + 1} ${h.field}: ${h.hotspotExplanation}`).join(' ')}
-                  label="ฟังคำอธิบาย"
-                />
-              )}
-            </div>
+            )}
           </div>
 
-          {step3Tab === 'example' && (
+          {isModule3Unit ? (
+            <Module3Step3Game
+              key={`m3-s3-${unitId}-${userEmail}`}
+              unitId={unitId}
+              userKey={userEmail}
+              onProgressChange={(tipsCount, flawsCount) => {
+                setState(prev => ({
+                  ...prev,
+                  tappedHotspots: Array.from({ length: tipsCount }, (_, i) => `m3_tip_${i}`),
+                  selectedFlaws: Array.from({ length: flawsCount }, (_, i) => `m3_flaw_${i}`)
+                }));
+              }}
+              onBackToStep2={() => setActiveStage('step2')}
+              onGoToStep4={() => setActiveStage('step4')}
+            />
+          ) : (
+            <>
+              {step3Tab === 'example' && (
             <div className="space-y-4 animate-fade-in">
               {stageVideos?.step3 ? (
                 <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
@@ -1090,6 +1112,8 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
               </div>
             </div>
           )}
+            </>
+          )}
         </div>
       )}
 
@@ -1132,8 +1156,23 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           )}
 
-          {/* Practice Form Fields: Mission-Stage Game (if spec exists) or Standard Form */}
-          {step4GameSpecs ? (
+          {/* Practice Form Fields: Module 3 Game (3.1 & 3.2) | Generic Mission Game | Standard Form */}
+          {isModule3Unit ? (
+            <Module3Step4Game
+              key={`m3-s4-${unitId}-${userEmail}`}
+              unitId={unitId}
+              userKey={userEmail}
+              personTitleRegex={PERSON_TITLE_REGEX}
+              onSyncToParent={(rubricFormData, urgentReply, urgentOpened) => {
+                setState(prev => ({
+                  ...prev,
+                  formData: { ...prev.formData, ...rubricFormData },
+                  injectedReply: urgentReply,
+                  draftSaved: urgentOpened || prev.draftSaved
+                }));
+              }}
+            />
+          ) : step4GameSpecs ? (
             <Step4MissionGame
               fields={blueprint.step4.fields}
               stageSpecs={step4GameSpecs}
@@ -1225,68 +1264,72 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleSaveStep4Draft}
-            className="w-full py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition"
-          >
-            <FileText className="w-4 h-4" />
-            <span>บันทึกร่าง และเปิดเหตุการณ์แทรก / แชตจำลอง</span>
-          </button>
+          {!isModule3Unit && (
+            <>
+              <button
+                type="button"
+                onClick={handleSaveStep4Draft}
+                className="w-full py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition"
+              >
+                <FileText className="w-4 h-4" />
+                <span>บันทึกร่าง และเปิดเหตุการณ์แทรก / แชตจำลอง</span>
+              </button>
 
-          {/* Injected Event / Role Chat Simulation */}
-          {state.draftSaved && (
-            <div className="p-5 rounded-2xl bg-amber-50/80 border-2 border-amber-300 space-y-3.5 animate-fade-in">
-              <div className="flex items-center gap-2 text-amber-950 font-extrabold text-sm">
-                <MessageSquare className="w-4 h-4 text-amber-700" />
-                <span>{blueprint.step4.injectedEvent.senderLabel}</span>
-              </div>
-
-              {activeRoleSequence ? (
-                <div className="space-y-3">
-                  <div className="text-xs font-bold text-amber-900">
-                    {activeRoleSequence.roleLabel} — ตอบข้อความ 3 ข้อความต่อเนื่อง
+              {/* Injected Event / Role Chat Simulation */}
+              {state.draftSaved && (
+                <div className="p-5 rounded-2xl bg-amber-50/80 border-2 border-amber-300 space-y-3.5 animate-fade-in">
+                  <div className="flex items-center gap-2 text-amber-950 font-extrabold text-sm">
+                    <MessageSquare className="w-4 h-4 text-amber-700" />
+                    <span>{blueprint.step4.injectedEvent.senderLabel}</span>
                   </div>
-                  {activeRoleSequence.messages.map(msg => {
-                    const isUnlocked = msg.index === 1 || (state.roleChatReplies[msg.index - 1] || '').trim().length >= 5;
-                    if (!isUnlocked) return null;
-                    return (
-                      <div key={msg.index} className="p-3.5 rounded-xl bg-white border border-amber-200 space-y-2">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900">💬 {msg.incomingText}</div>
-                        <textarea
-                          rows={2}
-                          value={state.roleChatReplies[msg.index] || ''}
-                          onChange={e =>
-                            setState(prev => ({
-                              ...prev,
-                              roleChatReplies: { ...prev.roleChatReplies, [msg.index]: e.target.value }
-                            }))
-                          }
-                          placeholder={`พิมพ์คำตอบข้อความที่ ${msg.index} แบบสองทาง (รับรู้ • ตอบตรงประเด็น • สิ่งที่จะทำต่อพร้อมเวลา • เปิดให้คุยต่อ)...`}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-xs sm:text-sm"
-                        />
+
+                  {activeRoleSequence ? (
+                    <div className="space-y-3">
+                      <div className="text-xs font-bold text-amber-900">
+                        {activeRoleSequence.roleLabel} — ตอบข้อความ 3 ข้อความต่อเนื่อง
                       </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-xs sm:text-sm text-slate-900">
-                    💬 <strong>ข้อความที่เข้ามา:</strong> {blueprint.step4.injectedEvent.incomingMessage}
-                  </div>
-                  <label className="block text-xs font-bold text-amber-950">
-                    {blueprint.step4.injectedEvent.replyPrompt}
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={state.injectedReply}
-                    onChange={e => setState(prev => ({ ...prev, injectedReply: e.target.value }))}
-                    placeholder="พิมพ์คำตอบของท่าน และปรับแผนด้านบนได้หากข้อมูลใหม่กระทบแผนเดิม..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm"
-                  />
+                      {activeRoleSequence.messages.map(msg => {
+                        const isUnlocked = msg.index === 1 || (state.roleChatReplies[msg.index - 1] || '').trim().length >= 5;
+                        if (!isUnlocked) return null;
+                        return (
+                          <div key={msg.index} className="p-3.5 rounded-xl bg-white border border-amber-200 space-y-2">
+                            <div className="text-xs sm:text-sm font-bold text-slate-900">💬 {msg.incomingText}</div>
+                            <textarea
+                              rows={2}
+                              value={state.roleChatReplies[msg.index] || ''}
+                              onChange={e =>
+                                setState(prev => ({
+                                  ...prev,
+                                  roleChatReplies: { ...prev.roleChatReplies, [msg.index]: e.target.value }
+                                }))
+                              }
+                              placeholder={`พิมพ์คำตอบข้อความที่ ${msg.index} แบบสองทาง (รับรู้ • ตอบตรงประเด็น • สิ่งที่จะทำต่อพร้อมเวลา • เปิดให้คุยต่อ)...`}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white text-xs sm:text-sm"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <div className="p-3.5 rounded-xl bg-white border border-amber-200 text-xs sm:text-sm text-slate-900">
+                        💬 <strong>ข้อความที่เข้ามา:</strong> {blueprint.step4.injectedEvent.incomingMessage}
+                      </div>
+                      <label className="block text-xs font-bold text-amber-950">
+                        {blueprint.step4.injectedEvent.replyPrompt}
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={state.injectedReply}
+                        onChange={e => setState(prev => ({ ...prev, injectedReply: e.target.value }))}
+                        placeholder="พิมพ์คำตอบของท่าน และปรับแผนด้านบนได้หากข้อมูลใหม่กระทบแผนเดิม..."
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </>
           )}
 
           <div className="flex justify-between pt-2 border-t border-slate-100">
