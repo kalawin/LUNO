@@ -484,11 +484,11 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           เลขที่ {certCode}
         </div>
 
-        {/* เนื้อหาหลัก — กระชับ โปร่ง โล่ง เว้นระยะห่างแต่ละบรรทัดให้อ่านสบายตา */}
-        <div className="relative z-10 flex-1 flex flex-col justify-between px-6 sm:px-14 pt-1 pb-3 sm:pb-5">
+        {/* เนื้อหาหลัก — กระชับ โปร่ง โล่ง เว้นระยะห่างแต่ละบรรทัดให้อ่านสบายตาทั้งหน้าจอและ PDF */}
+        <div className="cert-body relative z-10 flex-1 flex flex-col justify-between px-6 sm:px-14 pt-1 pb-3 sm:pb-5">
           {/* 1. ส่วนบน: ตราสัญลักษณ์ 3 หน่วยงาน + ชื่อหน่วยงาน + คำนำ */}
-          <div className="space-y-3 sm:space-y-3.5">
-            <div className="flex items-center justify-center gap-6 sm:gap-9 -mt-1 sm:-mt-2">
+          <div className="cert-top space-y-3 sm:space-y-3.5">
+            <div className="cert-logos flex items-center justify-center gap-6 sm:gap-9 -mt-1 sm:-mt-2">
               <img
                 src="./logos/kku-logo.png"
                 alt="ตราสัญลักษณ์มหาวิทยาลัยขอนแก่น"
@@ -506,17 +506,17 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               />
             </div>
 
-            <div className="space-y-2 sm:space-y-2.5">
-              <h2 className="text-xl sm:text-[29px] font-bold text-[#0f2342] tracking-tight leading-normal">
+            <div className="cert-heading-group space-y-2 sm:space-y-2.5">
+              <h2 className="cert-faculty text-xl sm:text-[29px] font-bold text-[#0f2342] tracking-tight leading-normal">
                 คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น
               </h2>
-              <p className="text-sm sm:text-[18px] font-medium text-slate-700 leading-relaxed">
+              <p className="cert-present text-sm sm:text-[18px] font-medium text-slate-700 leading-relaxed">
                 ขอมอบเกียรติบัตรนี้เพื่อแสดงว่า
               </p>
             </div>
 
             {/* เส้นคั่นหัวเพชรกลางหน้า */}
-            <div className="flex items-center justify-center pt-0.5">
+            <div className="cert-divider flex items-center justify-center pt-0.5">
               <div className="w-2 h-2 rotate-45 border-2 border-[#c59b27] bg-white" />
               <div className="w-36 sm:w-52 h-[2px] bg-[#0d9488]" />
               <div className="w-2 h-2 rotate-45 border-2 border-[#c59b27] bg-white" />
@@ -524,47 +524,47 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           </div>
 
           {/* 2. ส่วนกลาง: ขยับชื่อผู้รับเกียรติบัตรขึ้นเด่นใต้เส้นคั่น และเว้นระยะห่างแต่ละบรรทัดโปร่งสบายตา */}
-          <div className="flex flex-col items-center -mt-2 sm:-mt-3 my-2">
-            <div className="space-y-2 sm:space-y-2.5 mb-6 sm:mb-8">
-              <div className="text-2xl sm:text-[38px] font-bold text-[#0f2342] tracking-tight leading-normal">
+          <div className="cert-mid flex flex-col items-center -mt-2 sm:-mt-3 my-2">
+            <div className="cert-recipient space-y-2 sm:space-y-2.5 mb-6 sm:mb-8">
+              <div className="cert-name text-2xl sm:text-[38px] font-bold text-[#0f2342] tracking-tight leading-normal">
                 {profile.name}
               </div>
               {profile.school && (
-                <div className="text-sm sm:text-[17px] font-medium text-slate-600 leading-relaxed">
+                <div className="cert-school text-sm sm:text-[17px] font-medium text-slate-600 leading-relaxed">
                   {profile.school}
                 </div>
               )}
             </div>
 
-            <div className="space-y-2 sm:space-y-2.5">
-              <div className="text-base sm:text-[20px] font-bold text-[#0f2342] leading-relaxed">
+            <div className="cert-program space-y-2 sm:space-y-2.5">
+              <div className="cert-program-label text-base sm:text-[20px] font-bold text-[#0f2342] leading-relaxed">
                 ได้ผ่านการพัฒนาตามโปรแกรม
               </div>
-              <div className="text-base sm:text-[22px] font-semibold text-[#0d9488] leading-relaxed">
+              <div className="cert-program-title text-base sm:text-[22px] font-semibold text-[#0d9488] leading-relaxed">
                 “ภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก (LUNO)”
               </div>
             </div>
 
-            <div className="text-sm sm:text-[16px] font-medium text-slate-700 pt-4 sm:pt-5 leading-relaxed">
+            <div className="cert-date text-sm sm:text-[16px] font-medium text-slate-700 pt-4 sm:pt-5 leading-relaxed">
               ให้ไว้ ณ วันที่ {certDate}
             </div>
           </div>
 
           {/* 3. ส่วนล่าง: ผู้ลงนาม 2 ท่าน สมมาตรชัดเจนพร้อมลายเซ็นจริง */}
-          <div className="grid grid-cols-2 gap-6 sm:gap-12 max-w-4xl mx-auto w-full pt-2 items-start">
+          <div className="cert-sigs grid grid-cols-2 gap-6 sm:gap-12 max-w-4xl mx-auto w-full pt-2 items-start">
             {/* ผู้ลงนามที่ 1 */}
             <div className="flex flex-col items-center text-center">
-              <div className="h-11 sm:h-13 w-48 sm:w-56 border-b border-dotted border-slate-500 mb-2 flex items-end justify-center pb-0.5">
+              <div className="cert-sig-line h-11 sm:h-13 w-48 sm:w-56 border-b border-dotted border-slate-500 mb-2 flex items-end justify-center pb-0.5">
                 <img
                   src="./signatures/sign-issara.jpg"
                   alt="ลายเซ็น รศ.ดร.อิศรา ก้านจักร"
                   className="max-h-11 sm:max-h-13 w-auto object-contain mix-blend-multiply select-none pointer-events-none"
                 />
               </div>
-              <div className="text-xs sm:text-[15px] font-semibold text-[#0f2342] leading-relaxed">
+              <div className="cert-sig-name text-xs sm:text-[15px] font-semibold text-[#0f2342] leading-relaxed">
                 (รองศาสตราจารย์ ดร.อิศรา ก้านจักร)
               </div>
-              <div className="text-[11px] sm:text-[13px] font-normal text-slate-600 leading-relaxed mt-1">
+              <div className="cert-sig-role text-[11px] sm:text-[13px] font-normal text-slate-600 leading-relaxed mt-1">
                 คณบดีคณะศึกษาศาสตร์
                 <br />
                 มหาวิทยาลัยขอนแก่น
@@ -573,17 +573,17 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
             {/* ผู้ลงนามที่ 2 */}
             <div className="flex flex-col items-center text-center">
-              <div className="h-11 sm:h-13 w-48 sm:w-56 border-b border-dotted border-slate-500 mb-2 flex items-end justify-center pb-0.5">
+              <div className="cert-sig-line h-11 sm:h-13 w-48 sm:w-56 border-b border-dotted border-slate-500 mb-2 flex items-end justify-center pb-0.5">
                 <img
                   src="./signatures/sign-dawruwan.jpg"
                   alt="ลายเซ็น ผศ.ดร.ดาวรุวรรณ ถวิลการ"
                   className="max-h-10 sm:max-h-12 w-auto object-contain mix-blend-multiply select-none pointer-events-none"
                 />
               </div>
-              <div className="text-xs sm:text-[15px] font-semibold text-[#0f2342] leading-relaxed">
+              <div className="cert-sig-name text-xs sm:text-[15px] font-semibold text-[#0f2342] leading-relaxed">
                 (ผู้ช่วยศาสตราจารย์ ดร.ดาวรุวรรณ ถวิลการ)
               </div>
-              <div className="text-[11px] sm:text-[13px] font-normal text-slate-600 leading-relaxed mt-1">
+              <div className="cert-sig-role text-[11px] sm:text-[13px] font-normal text-slate-600 leading-relaxed mt-1">
                 ประธานคณะกรรมการบริหารหลักสูตรศึกษาศาสตรมหาบัณฑิต
                 <br />
                 สาขาวิชาการบริหารการศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น

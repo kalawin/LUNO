@@ -105,6 +105,7 @@ export function printElementById(
             min-height: 199mm !important;
             max-height: 199mm !important;
             margin: 0 auto !important;
+            padding: 10mm 14mm !important;
             box-sizing: border-box !important;
             box-shadow: none !important;
             border-radius: 0 !important;
@@ -115,6 +116,89 @@ export function printElementById(
             page-break-after: avoid !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
+          }
+          #certificate-printable .cert-body {
+            padding: 2mm 10mm 4mm 10mm !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            height: 100% !important;
+          }
+          #certificate-printable .cert-logos {
+            gap: 10mm !important;
+            margin-top: -1mm !important;
+          }
+          #certificate-printable .cert-logos img {
+            height: 20mm !important;
+            width: auto !important;
+          }
+          #certificate-printable .cert-heading-group {
+            margin-top: 4mm !important;
+          }
+          #certificate-printable .cert-faculty {
+            font-size: 25pt !important;
+            line-height: 1.55 !important;
+            margin: 0 !important;
+          }
+          #certificate-printable .cert-present {
+            font-size: 16pt !important;
+            line-height: 1.65 !important;
+            margin-top: 2.5mm !important;
+            margin-bottom: 0 !important;
+          }
+          #certificate-printable .cert-divider {
+            margin-top: 3.5mm !important;
+          }
+          #certificate-printable .cert-mid {
+            margin-top: -2mm !important;
+            margin-bottom: 1mm !important;
+          }
+          #certificate-printable .cert-recipient {
+            margin-bottom: 8mm !important;
+          }
+          #certificate-printable .cert-name {
+            font-size: 30pt !important;
+            line-height: 1.5 !important;
+          }
+          #certificate-printable .cert-school {
+            font-size: 15pt !important;
+            line-height: 1.65 !important;
+            margin-top: 2.5mm !important;
+          }
+          #certificate-printable .cert-program-label {
+            font-size: 16.5pt !important;
+            line-height: 1.65 !important;
+          }
+          #certificate-printable .cert-program-title {
+            font-size: 18.5pt !important;
+            line-height: 1.65 !important;
+            margin-top: 2mm !important;
+          }
+          #certificate-printable .cert-date {
+            font-size: 14.5pt !important;
+            line-height: 1.65 !important;
+            padding-top: 5mm !important;
+          }
+          #certificate-printable .cert-sigs {
+            padding-top: 2mm !important;
+            gap: 14mm !important;
+          }
+          #certificate-printable .cert-sig-line {
+            height: 15mm !important;
+            width: 58mm !important;
+            margin-bottom: 2.5mm !important;
+          }
+          #certificate-printable .cert-sig-line img {
+            max-height: 14.5mm !important;
+          }
+          #certificate-printable .cert-sig-name {
+            font-size: 13pt !important;
+            line-height: 1.6 !important;
+          }
+          #certificate-printable .cert-sig-role {
+            font-size: 11.5pt !important;
+            line-height: 1.65 !important;
+            margin-top: 1.5mm !important;
           }
           .cert-display {
             font-family: 'Anuphan', 'Sarabun', 'TH Sarabun New', sans-serif !important;
