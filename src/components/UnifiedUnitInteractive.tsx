@@ -950,20 +950,44 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
           </div>
 
           {isModule3Unit ? (
-            <Module3Step3Game
-              key={`m3-s3-${unitId}-${userEmail}`}
-              unitId={unitId}
-              userKey={userEmail}
-              onProgressChange={(tipsCount, flawsCount) => {
-                setState(prev => ({
-                  ...prev,
-                  tappedHotspots: Array.from({ length: tipsCount }, (_, i) => `m3_tip_${i}`),
-                  selectedFlaws: Array.from({ length: flawsCount }, (_, i) => `m3_flaw_${i}`)
-                }));
-              }}
-              onBackToStep2={() => setActiveStage('step2')}
-              onGoToStep4={() => setActiveStage('step4')}
-            />
+            <div className="space-y-4">
+              {stageVideos?.step3 && (
+                <div className="bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-md">
+                  <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-teal-300">
+                      🎬 คลิปดูตัวอย่าง หน่วย {unitId} (มีเสียงบรรยาย)
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      กดปุ่มเล่นเพื่อรับชมตัวอย่างก่อนเปิดเคล็ดลับและจับผิด
+                    </span>
+                  </div>
+                  <video
+                    key={stageVideos.step3}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full max-h-[460px] bg-black block"
+                  >
+                    <source src={stageVideos.step3} type="video/mp4" />
+                    เบราว์เซอร์ของท่านไม่รองรับการเล่นวิดีโอ HTML5
+                  </video>
+                </div>
+              )}
+              <Module3Step3Game
+                key={`m3-s3-${unitId}-${userEmail}`}
+                unitId={unitId}
+                userKey={userEmail}
+                onProgressChange={(tipsCount, flawsCount) => {
+                  setState(prev => ({
+                    ...prev,
+                    tappedHotspots: Array.from({ length: tipsCount }, (_, i) => `m3_tip_${i}`),
+                    selectedFlaws: Array.from({ length: flawsCount }, (_, i) => `m3_flaw_${i}`)
+                  }));
+                }}
+                onBackToStep2={() => setActiveStage('step2')}
+                onGoToStep4={() => setActiveStage('step4')}
+              />
+            </div>
           ) : (
             <>
               {step3Tab === 'example' && (
