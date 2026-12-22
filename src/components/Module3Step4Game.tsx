@@ -256,7 +256,7 @@ export const Module3Step4Game: React.FC<Module3Step4GameProps> = ({
         {field.chips && field.chips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <span className="text-[11px] font-bold text-slate-400">
-              คำช่วย{isMulti ? ' (ต่อท้ายด้วยจุลภาค)' : ''}:
+              ตัวช่วย{isMulti ? ' (ต่อท้ายด้วยจุลภาค)' : ''}:
             </span>
             {field.chips.map(chip => {
               const selected = isMulti
@@ -535,7 +535,7 @@ export const Module3Step4Game: React.FC<Module3Step4GameProps> = ({
             <span>ข้อความรวม — ด่าน {currentStage.num} (อัปเดตทันทีและส่งต่อไปขั้นที่ 5 อัตโนมัติ)</span>
           </div>
           <pre className="text-xs sm:text-sm text-slate-100 whitespace-pre-wrap font-sans leading-relaxed m-0">
-            {activeComposed || '— ยังไม่มีข้อความ (พิมพ์ในช่องด้านบนหรือแตะปุ่มคำช่วยได้เลยครับ) —'}
+            {activeComposed || '— ยังไม่มีข้อความ (พิมพ์ในช่องด้านบนหรือแตะปุ่มตัวช่วยได้เลยครับ) —'}
           </pre>
         </div>
 

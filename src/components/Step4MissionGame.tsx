@@ -216,7 +216,7 @@ export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
         {chips && chips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <span className="text-[11px] font-bold text-slate-400 mr-0.5">
-              คำช่วย{isMulti ? ' (เลือกได้หลายคำ)' : ''}:
+              ตัวช่วย{isMulti ? ' (เลือกได้หลายรายการ)' : ''}:
             </span>
             {chips.map(chip => {
               const isChipSelected = isMulti
@@ -541,7 +541,7 @@ export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
             </span>
           </div>
           <pre className="text-xs text-slate-100 whitespace-pre-wrap font-sans leading-relaxed m-0">
-            {currentComposedValue.trim() || '— ยังไม่มีข้อความ (กรอกช่องด้านบนหรือแตะปุ่มคำช่วยได้เลยครับ) —'}
+            {currentComposedValue.trim() || '— ยังไม่มีข้อความ (กรอกช่องด้านบนหรือแตะปุ่มตัวช่วยได้เลยครับ) —'}
           </pre>
         </div>
 

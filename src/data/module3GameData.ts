@@ -755,7 +755,7 @@ export const MODULE3_DATA: Record<'3.1' | '3.2', M3UnitGameConfig> = {
               {
                 id: 'tools_max3',
                 label: 'เครื่องมือในผัง (ไม่เกิน 3)',
-                placeholder: 'เลือกไม่เกิน 3 เครื่องมือ (แตะคำช่วยเพื่อเลือกเพิ่มได้)',
+                placeholder: 'เลือกไม่เกิน 3 เครื่องมือ (แตะตัวช่วยเพื่อเลือกเพิ่มได้)',
                 chips: ['LINE', 'Google Drive', 'Google Sheets', 'Google Meet', 'OneDrive']
               },
               {

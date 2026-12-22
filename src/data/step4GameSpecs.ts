@@ -6,7 +6,7 @@
  * ============================================================================
  */
 
-/** [ป้ายชื่อช่อง, ตัวอย่าง/placeholder, คำช่วย (optional)] */
+/** [ป้ายชื่อช่อง, ตัวอย่าง/placeholder, ตัวช่วย (optional)] */
 export type Step4SubFieldSpec = [label: string, placeholder: string, chips?: string[]];
 
 export interface Step4StageSpec {

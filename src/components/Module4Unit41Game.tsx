@@ -270,7 +270,7 @@ export const Module4Unit41Game: React.FC<Module4Unit41GameProps> = ({
             </div>
           </div>
 
-          {/* แผงคำช่วยของส่วนที่กำลังเลือก + ช่องพิมพ์เอง */}
+          {/* แผงตัวช่วยของส่วนที่กำลังเลือก + ช่องพิมพ์เอง */}
           {st.sel && (
             <div className="p-4 sm:p-5 rounded-[18px] bg-slate-50 border-2 border-[#0d9488]/50 space-y-3.5 animate-fade-in">
               <div className="text-xs sm:text-sm font-black text-[#0d9488] flex items-center gap-1.5">

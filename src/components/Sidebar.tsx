@@ -100,11 +100,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onNavigate('level-1');
               }
             }}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all cursor-pointer ${
-              activeView === 'step' && currentStep.startsWith('level-')
-                ? 'bg-slate-900 text-white shadow-md shadow-slate-900/10'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            }`}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all cursor-pointer ${activeView === 'step' && currentStep.startsWith('level-')
+              ? 'bg-slate-900 text-white shadow-md shadow-slate-900/10'
+              : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+              }`}
           >
             <div className="flex items-center gap-3">
               <BookOpen className="w-5 h-5 shrink-0" />
@@ -112,11 +111,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             {pendingUnitsCount > 0 ? (
               <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                  activeView === 'step' && currentStep.startsWith('level-')
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-amber-500 text-white'
-                }`}
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${activeView === 'step' && currentStep.startsWith('level-')
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-amber-500 text-white'
+                  }`}
               >
                 {completedUnitsCount}/10
               </span>
