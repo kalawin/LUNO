@@ -33,6 +33,8 @@ import { STEP4_GAME_SPECS } from '../data/step4GameSpecs';
 import { Step4MissionGame } from './Step4MissionGame';
 import { Module3Step3Game } from './Module3Step3Game';
 import { Module3Step4Game } from './Module3Step4Game';
+import { Module4Unit41Game } from './Module4Unit41Game';
+import { Module4Unit42Game } from './Module4Unit42Game';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import {
   InteractiveUnitVideoCard,
@@ -100,6 +102,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
   const stageVideos = UNIT_STAGE_VIDEOS[unitId];
   const step4GameSpecs = STEP4_GAME_SPECS[unitId];
   const isModule3Unit = unitId === '3.1' || unitId === '3.2';
+  const isModule4Unit = unitId === '4.1' || unitId === '4.2';
   const unitDef = UNITS_DATA[unitId];
   const userEmail = profile?.id || profile?.name || 'guest';
   const savedArtifactData = existingSubmission?.formData;
@@ -1156,7 +1159,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           )}
 
-          {/* Practice Form Fields: Module 3 Game (3.1 & 3.2) | Generic Mission Game | Standard Form */}
+          {/* Practice Form Fields: Module 3 Game | Module 4 Game | Generic Mission Game | Standard Form */}
           {isModule3Unit ? (
             <Module3Step4Game
               key={`m3-s4-${unitId}-${userEmail}`}
@@ -1169,6 +1172,32 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
                   formData: { ...prev.formData, ...rubricFormData },
                   injectedReply: urgentReply,
                   draftSaved: urgentOpened || prev.draftSaved
+                }));
+              }}
+            />
+          ) : unitId === '4.1' ? (
+            <Module4Unit41Game
+              key={`m4-41-${userEmail}`}
+              userKey={userEmail}
+              onSyncToParent={(rubricFormData, injectedReply, isCompleted) => {
+                setState(prev => ({
+                  ...prev,
+                  formData: { ...prev.formData, ...rubricFormData },
+                  injectedReply,
+                  draftSaved: isCompleted || prev.draftSaved
+                }));
+              }}
+            />
+          ) : unitId === '4.2' ? (
+            <Module4Unit42Game
+              key={`m4-42-${userEmail}`}
+              userKey={userEmail}
+              onSyncToParent={(rubricFormData, injectedReply, isCompleted) => {
+                setState(prev => ({
+                  ...prev,
+                  formData: { ...prev.formData, ...rubricFormData },
+                  injectedReply,
+                  draftSaved: isCompleted || prev.draftSaved
                 }));
               }}
             />
@@ -1264,7 +1293,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
             </div>
           )}
 
-          {!isModule3Unit && (
+          {!isModule3Unit && !isModule4Unit && (
             <>
               <button
                 type="button"
