@@ -415,7 +415,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
         id="certificate-printable"
         className="cert-display relative overflow-hidden w-full max-w-[297mm] md:aspect-[297/210] mx-auto rounded-[18px] bg-[#ffffff] shadow-2xl text-center text-[#0f172a] flex flex-col justify-between p-6 sm:p-10 print:rounded-none print:shadow-none print:m-0"
         style={{
-          fontFamily: '"Prompt", "Sarabun", sans-serif',
+          fontFamily: '"Anuphan", "Sarabun", sans-serif',
           backgroundImage:
             'radial-gradient(circle at 50% 42%, rgba(255,255,255,1) 35%, rgba(237,245,247,0.75) 100%)'
         }}
@@ -523,10 +523,10 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             </div>
           </div>
 
-          {/* 2. ส่วนกลาง: ชื่อผู้รับเกียรติบัตร + โรงเรียน + ชื่อโปรแกรมกระชับ + วันที่ */}
-          <div className="space-y-2.5 sm:space-y-3.5 my-2">
-            <div className="space-y-1">
-              <div className="text-2xl sm:text-[38px] font-bold text-[#0f2342] leading-tight">
+          {/* 2. ส่วนกลาง: ขยับชื่อผู้รับเกียรติบัตรขึ้นเด่นใต้เส้นคั่น และเว้นช่องว่างชัดเจนเหนือบรรทัดโปรแกรม */}
+          <div className="flex flex-col items-center -mt-3 sm:-mt-5 mb-2">
+            <div className="space-y-1 mb-5 sm:mb-7">
+              <div className="text-2xl sm:text-[40px] font-bold text-[#0f2342] tracking-tight leading-tight">
                 {profile.name}
               </div>
               {profile.school && (
@@ -536,8 +536,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               )}
             </div>
 
-            <div className="space-y-1 pt-1">
-              <div className="text-base sm:text-[22px] font-bold text-[#0f2342]">
+            <div className="space-y-1">
+              <div className="text-base sm:text-[21px] font-bold text-[#0f2342]">
                 ได้ผ่านการพัฒนาตามโปรแกรม
               </div>
               <div className="text-base sm:text-[23px] font-semibold text-[#0d9488] leading-snug">
@@ -545,7 +545,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
               </div>
             </div>
 
-            <div className="text-sm sm:text-[17px] font-medium text-slate-700 pt-1">
+            <div className="text-sm sm:text-[16px] font-medium text-slate-700 pt-2.5 sm:pt-3">
               ให้ไว้ ณ วันที่ {certDate}
             </div>
           </div>
