@@ -1,9 +1,9 @@
 /**
  * ============================================================================
- * 🖨️ ระบบช่วยพิมพ์เอกสารและใบงาน (Reliable Print Helper)
+ * 🖨️ ระบบช่วยพิมพ์เอกสารและเกียรติบัตร (Reliable A4 Print / PDF Helper)
  * ============================================================================
- * แก้ปัญหาการสั่งพิมพ์แล้วหน้าว่าง หรือถูกตัดขอบจาก Modal / overflow-hidden
- * โดยสร้าง Iframe สำหรับพิมพ์โดยเฉพาะพร้อมคัดลอกสไตล์ทั้งหมดของระบบ
+ * สร้าง Iframe สำหรับพิมพ์โดยเฉพาะพร้อมคัดลอกสไตล์และฟอนต์ทั้งหมด
+ * และรอให้รูปภาพ (ตราสัญลักษณ์) + Google Fonts โหลดครบจริงก่อนสั่ง window.print()
  */
 
 export function printElementById(
@@ -45,7 +45,7 @@ export function printElementById(
   const stylesHtml = styleNodes.map(node => node.outerHTML).join('\n');
 
   const printTitle = documentTitle || document.title || 'LUNO_Document';
-  const pageMargin = orientation === 'landscape' ? '8mm 10mm' : '10mm 12mm';
+  const pageMargin = orientation === 'landscape' ? '5mm' : '10mm 12mm';
 
   iframeDoc.open();
   iframeDoc.write(`
@@ -57,7 +57,7 @@ export function printElementById(
         <title>${printTitle}</title>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700;800&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet">
         ${stylesHtml}
         <style>
           @page {
@@ -99,21 +99,25 @@ export function printElementById(
           }
           #certificate-printable {
             position: relative !important;
-            width: 277mm !important;
-            max-width: 100% !important;
-            height: 192mm !important;
-            min-height: 192mm !important;
-            max-height: 192mm !important;
+            width: 286mm !important;
+            max-width: 286mm !important;
+            height: 199mm !important;
+            min-height: 199mm !important;
+            max-height: 199mm !important;
             margin: 0 auto !important;
-            padding: 12mm 16mm !important;
             box-sizing: border-box !important;
             box-shadow: none !important;
+            border-radius: 0 !important;
             overflow: hidden !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: center !important;
+            justify-content: space-between !important;
             page-break-after: avoid !important;
+            page-break-inside: avoid !important;
             break-inside: avoid !important;
+          }
+          .cert-serif {
+            font-family: 'Noto Serif Thai', 'Sarabun', 'TH Sarabun New', serif !important;
           }
           .print-avoid-break, .rounded-2xl, .rounded-xl, .page-break-avoid {
             break-inside: avoid !important;
@@ -128,14 +132,38 @@ export function printElementById(
   `);
   iframeDoc.close();
 
-  // รอให้ฟอนต์และ CSS โหลดเสร็จก่อนสั่งพิมพ์
-  setTimeout(() => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch {
-      window.print();
-    }
-  }, 350);
-}
+  // รอให้รูปภาพทั้งหมดและฟอนต์โหลดครบก่อนสั่งพิมพ์ (พร้อม timeout ป้องกันค้าง 3 วินาที)
+  const triggerPrint = (() => {
+    let fired = false;
+    return () => {
+      if (fired) return;
+      fired = true;
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.print();
+      }
+    };
+  })();
 
+  const imgs = Array.from(iframeDoc.images || []);
+  const imgPromises = imgs.map(img =>
+    img.complete
+      ? Promise.resolve()
+      : new Promise<void>(resolve => {
+          img.addEventListener('load', () => resolve(), { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+        })
+  );
+
+  const fontPromise =
+    iframeDoc.fonts && iframeDoc.fonts.ready ? iframeDoc.fonts.ready.catch(() => {}) : Promise.resolve();
+
+  const safetyTimer = window.setTimeout(triggerPrint, 2800);
+
+  Promise.all([...imgPromises, fontPromise]).then(() => {
+    window.clearTimeout(safetyTimer);
+    window.setTimeout(triggerPrint, 180);
+  });
+}

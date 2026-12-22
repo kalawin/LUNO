@@ -1,12 +1,37 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import type { UserProfile, UserProgress } from '../types';
-import { PRE_TEST_QUESTIONS, POST_TEST_QUESTIONS } from '../data/courseData';
-import { Award, Printer, TrendingUp, BarChart3, Radar, Home, CheckCircle2 } from 'lucide-react';
-import { Chart, BarController, BarElement, CategoryScale, LinearScale, RadarController, RadialLinearScale, PointElement, LineElement, Tooltip, Legend, Filler } from 'chart.js';
+import { loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
+import { Award, Printer, TrendingUp, BarChart3, Radar, Home, CheckCircle2, FileCheck2 } from 'lucide-react';
+import {
+  Chart,
+  BarController,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  RadarController,
+  RadialLinearScale,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+  Filler
+} from 'chart.js';
 import { printElementById } from '../utils/printHelper';
 
 // Register Chart.js components
-Chart.register(BarController, BarElement, CategoryScale, LinearScale, RadarController, RadialLinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
+Chart.register(
+  BarController,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  RadarController,
+  RadialLinearScale,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+  Filler
+);
 
 interface CertificateViewProps {
   profile: UserProfile;
@@ -14,59 +39,117 @@ interface CertificateViewProps {
   onBackToDashboard?: () => void;
 }
 
-export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progress, onBackToDashboard }) => {
+const MODULE_UNIT_MAP: Record<ModuleNumber, string[]> = {
+  1: ['1.1', '1.2', '1.3'],
+  2: ['2.1', '2.2', '2.3'],
+  3: ['3.1', '3.2'],
+  4: ['4.1', '4.2']
+};
+
+function formatFormalThaiDate(rawDate?: string): string {
+  if (rawDate && rawDate.includes('พุทธศักราช')) return rawDate;
+  const today = new Date();
+  const thMonths = [
+    'มกราคม',
+    'กุมภาพันธ์',
+    'มีนาคม',
+    'เมษายน',
+    'พฤษภาคม',
+    'มิถุนายน',
+    'กรกฎาคม',
+    'สิงหาคม',
+    'กันยายน',
+    'ตุลาคม',
+    'พฤศจิกายน',
+    'ธันวาคม'
+  ];
+  return `${today.getDate()} ${thMonths[today.getMonth()]} พุทธศักราช ${today.getFullYear() + 543}`;
+}
+
+export const CertificateView: React.FC<CertificateViewProps> = ({
+  profile,
+  progress,
+  onBackToDashboard
+}) => {
   const barChartRef = useRef<HTMLCanvasElement | null>(null);
   const radarChartRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstances = useRef<{ bar?: Chart; radar?: Chart }>({});
 
-  const unitScores = (() => {
-    const allIds = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2'];
-    const email = profile.id || profile.name || 'guest';
-    let sumPre = 0;
-    let sumPost = 0;
-    let countSjt = 0;
-    for (const id of allIds) {
-      try {
-        const k2 = `luno_unit_${id}_state_v2_${email}`;
-        const k1 = `luno_unit1_1_state_v2_${email}`;
-        const raw = localStorage.getItem(id === '1.1' ? k1 : k2) || localStorage.getItem(k2);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const preVal = typeof parsed.preScoreTotal === 'number' ? parsed.preScoreTotal : parsed.pretestScore;
-          const postVal = typeof parsed.postScoreTotal === 'number' ? parsed.postScoreTotal : parsed.posttestScore;
-          if (typeof preVal === 'number' || typeof postVal === 'number') {
-            sumPre += Number(preVal || 0);
-            sumPost += Number(postVal || 0);
-            countSjt++;
-          }
-        }
-      } catch {
-        // ignore
+  // ดึงคะแนนจริงจากแบบวัด SJT ประจำ 4 โมดูล (6 ข้อ × 4 โมดูล = เต็ม 24 คะแนน) + คะแนนชิ้นงาน 10 หน่วย (เต็ม 100 คะแนน)
+  const analytics = useMemo(() => {
+    const userKey = profile.id || profile.name || 'guest';
+    const subs = progress.unitSubmissions || {};
+
+    const perModule = ([1, 2, 3, 4] as ModuleNumber[]).map(m => {
+      const sjt = loadModuleSJTResult(userKey, m);
+      const unitIds = MODULE_UNIT_MAP[m];
+      const unitMax = unitIds.length * 10;
+      const unitSum = unitIds.reduce((acc, id) => acc + (subs[id]?.totalScore || 0), 0);
+      const hasUnitScores = unitIds.some(id => typeof subs[id]?.totalScore === 'number');
+
+      // คำนวณสมรรถนะร้อยละของมิตินั้น (เฉลี่ยจาก Post-test 6 ข้อ และชิ้นงานของโมดูล)
+      const sjtPct = sjt.postSubmitted ? Math.round((sjt.postScore / 6) * 100) : null;
+      const unitPct = hasUnitScores ? Math.round((unitSum / unitMax) * 100) : null;
+      let combinedPct = 0;
+      if (sjtPct !== null && unitPct !== null) {
+        combinedPct = Math.round((sjtPct + unitPct) / 2);
+      } else if (sjtPct !== null) {
+        combinedPct = sjtPct;
+      } else if (unitPct !== null) {
+        combinedPct = unitPct;
       }
-    }
-    return { sumPre, sumPost, countSjt };
-  })();
 
-  const maxPre = unitScores.countSjt > 0 ? 90 : PRE_TEST_QUESTIONS.length || 10;
-  const maxPost = unitScores.countSjt > 0 ? 90 : POST_TEST_QUESTIONS.length || 10;
-  const pre = unitScores.countSjt > 0 ? unitScores.sumPre : progress.preTestScore ?? 0;
-  const post = unitScores.countSjt > 0 ? unitScores.sumPost : progress.postTestScore ?? maxPost;
-  const diff = post - pre;
-  const growthPct = Math.round((diff / maxPost) * 100);
+      return {
+        moduleNumber: m,
+        preScore: sjt.preSubmitted ? sjt.preScore : 0,
+        postScore: sjt.postSubmitted ? sjt.postScore : 0,
+        preDone: sjt.preSubmitted,
+        postDone: sjt.postSubmitted,
+        unitSum,
+        unitMax,
+        combinedPct
+      };
+    });
 
-  const certCode = progress.certCode || `LUNO-${Math.floor(100000 + Math.random() * 900000)}`;
-  const certDate = progress.completionDate || (() => {
-    const today = new Date();
-    const thMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-    return `${today.getDate()} ${thMonths[today.getMonth()]} ${today.getFullYear() + 543}`;
-  })();
+    const preTotal = perModule.reduce((s, r) => s + r.preScore, 0);
+    const postTotal = perModule.reduce((s, r) => s + r.postScore, 0);
+    const rubricTotal = perModule.reduce((s, r) => s + r.unitSum, 0);
+    const hasAnyRealData =
+      perModule.some(r => r.preDone || r.postDone || r.unitSum > 0);
+    const diff = postTotal - preTotal;
+    const growthPct = Math.round((diff / 24) * 100);
+
+    return {
+      perModule,
+      preTotal,
+      postTotal,
+      maxScore: 24,
+      rubricTotal,
+      diff,
+      growthPct,
+      hasAnyRealData
+    };
+  }, [profile.id, profile.name, progress.unitSubmissions]);
+
+  const certCode = useMemo(() => {
+    if (progress.certCode) return progress.certCode;
+    const seed = (profile.id || '2026').replace(/\D/g, '').slice(-6) || '256901';
+    return `LUNO-2569-${seed}`;
+  }, [progress.certCode, profile.id]);
+
+  const certDate = useMemo(
+    () => formatFormalThaiDate(progress.completionDate),
+    [progress.completionDate]
+  );
 
   const handlePrint = () => {
     printElementById('certificate-printable', `LUNO_Certificate_${profile.name}`, 'landscape');
   };
 
   useEffect(() => {
-    // 1. Render Bar Chart
+    const fontFamily = 'Sarabun, "TH Sarabun New", sans-serif';
+
+    // 1. กราฟแท่งเปรียบเทียบ Pre-test vs Post-test รายโมดูล (เต็ม 6/โมดูล รวม 24 คะแนน)
     if (barChartRef.current) {
       if (chartInstances.current.bar) {
         chartInstances.current.bar.destroy();
@@ -75,16 +158,27 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
       chartInstances.current.bar = new Chart(barChartRef.current, {
         type: 'bar',
         data: {
-          labels: ['ก่อนเรียน (Pre-test)', 'หลังเรียน (Post-test)'],
-          datasets: [{
-            label: `คะแนนสอบ (เต็ม ${maxPost})`,
-            data: [pre, post],
-            backgroundColor: ['#cbd5e1', '#0d9488'],
-            borderColor: ['#94a3b8', '#0f766e'],
-            borderWidth: 1.5,
-            borderRadius: 12,
-            maxBarThickness: 56,
-          }]
+          labels: ['โมดูล 1', 'โมดูล 2', 'โมดูล 3', 'โมดูล 4'],
+          datasets: [
+            {
+              label: 'ก่อนเรียน (เต็ม 6)',
+              data: analytics.perModule.map(m => m.preScore),
+              backgroundColor: '#cbd5e1',
+              borderColor: '#94a3b8',
+              borderWidth: 1.5,
+              borderRadius: 8,
+              maxBarThickness: 32
+            },
+            {
+              label: 'หลังเรียน (เต็ม 6)',
+              data: analytics.perModule.map(m => m.postScore),
+              backgroundColor: '#0d9488',
+              borderColor: '#0f766e',
+              borderWidth: 1.5,
+              borderRadius: 8,
+              maxBarThickness: 32
+            }
+          ]
         },
         options: {
           responsive: true,
@@ -92,58 +186,79 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
           scales: {
             y: {
               beginAtZero: true,
-              max: maxPost,
-              ticks: { stepSize: 2, color: '#64748b', font: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif' } },
+              max: 6,
+              ticks: {
+                stepSize: 1,
+                color: '#64748b',
+                font: { size: 13, family: fontFamily }
+              },
               grid: { color: '#f1f5f9' }
             },
             x: {
-              ticks: { color: '#334155', font: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif', weight: 'bold' } },
+              ticks: {
+                color: '#0f172a',
+                font: { size: 13, family: fontFamily, weight: 'bold' }
+              },
               grid: { display: false }
             }
           },
           plugins: {
-            legend: { display: false },
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#334155',
+                font: { size: 13, family: fontFamily, weight: 'bold' },
+                usePointStyle: true,
+                pointStyle: 'circle'
+              }
+            },
             tooltip: {
               backgroundColor: '#0f172a',
               padding: 10,
               cornerRadius: 10,
-              titleFont: { size: 14, family: 'Sarabun, "TH Sarabun New", sans-serif' },
-              bodyFont: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif' }
+              titleFont: { size: 14, family: fontFamily },
+              bodyFont: { size: 13, family: fontFamily }
             }
           }
         }
       });
     }
 
-    // 2. Render Radar Chart
+    // 2. กราฟเรดาร์สมรรถนะ 4 มิติ (อิงจากผลจริงรายโมดูล)
     if (radarChartRef.current) {
       if (chartInstances.current.radar) {
         chartInstances.current.radar.destroy();
       }
 
+      const radarData = analytics.hasAnyRealData
+        ? analytics.perModule.map(m => m.combinedPct)
+        : [0, 0, 0, 0];
+
       chartInstances.current.radar = new Chart(radarChartRef.current, {
         type: 'radar',
         data: {
           labels: [
-            'การสื่อสารเชิงดิจิทัล',
-            'การสร้างวิถีการเรียนรู้',
-            'การทำงานเป็นทีมมืออาชีพ',
-            'การสร้างค่านิยมเชิงดิจิทัล'
+            '1. สื่อสารเชิงดิจิทัล',
+            '2. วิถีการเรียนรู้ดิจิทัล',
+            '3. ความเป็นมืออาชีพ',
+            '4. ค่านิยมเชิงดิจิทัล'
           ],
-          datasets: [{
-            label: 'ระดับสมรรถนะที่บรรลุ (%)',
-            data: [95, 92, 98, 96],
-            fill: true,
-            backgroundColor: 'rgba(13, 148, 136, 0.18)',
-            borderColor: '#0d9488',
-            borderWidth: 2.5,
-            pointBackgroundColor: '#ffffff',
-            pointBorderColor: '#0f766e',
-            pointBorderWidth: 2,
-            pointRadius: 4.5,
-            pointHoverBackgroundColor: '#0f766e',
-            pointHoverBorderColor: '#ffffff'
-          }]
+          datasets: [
+            {
+              label: 'ระดับสมรรถนะที่บรรลุ (%)',
+              data: radarData,
+              fill: true,
+              backgroundColor: 'rgba(13, 148, 136, 0.2)',
+              borderColor: '#0d9488',
+              borderWidth: 2.5,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#0f2342',
+              pointBorderWidth: 2,
+              pointRadius: 4.5,
+              pointHoverBackgroundColor: '#0d9488',
+              pointHoverBorderColor: '#ffffff'
+            }
+          ]
         },
         options: {
           responsive: true,
@@ -152,7 +267,10 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
             r: {
               angleLines: { color: '#e2e8f0' },
               grid: { color: '#e2e8f0' },
-              pointLabels: { color: '#334155', font: { size: 14, family: 'Sarabun, "TH Sarabun New", sans-serif', weight: 'bold' } },
+              pointLabels: {
+                color: '#0f172a',
+                font: { size: 13, family: fontFamily, weight: 'bold' }
+              },
               ticks: { backdropColor: 'transparent', color: '#64748b', stepSize: 20 },
               min: 0,
               max: 100
@@ -164,8 +282,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
               backgroundColor: '#0f172a',
               padding: 10,
               cornerRadius: 10,
-              titleFont: { size: 14, family: 'Sarabun, "TH Sarabun New", sans-serif' },
-              bodyFont: { size: 13, family: 'Sarabun, "TH Sarabun New", sans-serif' }
+              titleFont: { size: 14, family: fontFamily },
+              bodyFont: { size: 13, family: fontFamily }
             }
           }
         }
@@ -177,47 +295,46 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
       if (currentCharts.bar) currentCharts.bar.destroy();
       if (currentCharts.radar) currentCharts.radar.destroy();
     };
-  }, [pre, post, maxPost]);
+  }, [analytics]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-7 animate-fade-in pb-12">
-      
-      {/* Action Bar (hidden when printing) */}
+    <div className="max-w-5xl mx-auto space-y-6 animate-fade-in pb-12">
+      {/* Action Bar (ซ่อนตอนพิมพ์) */}
       <div className="print:hidden flex flex-col sm:flex-row items-center justify-between gap-4 p-5 sm:p-6 rounded-[28px] bg-white border border-slate-200/80 shadow-xs">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-yellow-400 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/20 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0f2342] via-[#0d9488] to-[#c59b27] text-white flex items-center justify-center font-bold shadow-md shrink-0">
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="font-extrabold text-slate-900 text-base sm:text-lg">
-                ยินดีด้วยครับ! ท่านผ่านโปรแกรมพัฒนา Luno ครบสมบูรณ์
+                เกียรติบัตรรับรองสมรรถนะผู้นำดิจิทัล (LUNO)
               </h2>
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="w-3 h-3" /> สำเร็จ
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <CheckCircle2 className="w-3.5 h-3.5" /> พร้อมพิมพ์ A4 แนวนอน
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              ท่านสามารถพิมพ์หรือบันทึกเกียรติบัตรเป็น PDF เพื่อเก็บเป็นหลักฐานการพัฒนาสมรรถนะวิชาชีพ
+              กดปุ่มด้านขวาเพื่อพิมพ์หรือบันทึกเกียรติบัตรเป็นไฟล์ PDF (แนะนำตั้งค่าแนวนอน / Landscape และเปิด Background graphics)
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={handlePrint}
-            className="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+            className="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-[#0f2342] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
           >
-            <Printer className="w-4 h-4 text-emerald-400" />
-            <span>พิมพ์เกียรติบัตร A4 / บันทึก PDF</span>
+            <Printer className="w-4 h-4 text-[#d4af37]" />
+            <span>พิมพ์เกียรติบัตร A4 / PDF</span>
           </button>
           {onBackToDashboard && (
             <button
               type="button"
               onClick={onBackToDashboard}
               className="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-              title="กลับหน้าแผนผัง"
+              title="กลับหน้าภาพรวม"
             >
               <Home className="w-4 h-4" />
             </button>
@@ -225,46 +342,63 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
         </div>
       </div>
 
-      {/* Score Summary Metrics (hidden when printing) */}
-      <div className="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-6 rounded-[24px] bg-white border border-slate-200/80 text-center shadow-xs">
-          <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">คะแนนก่อนเรียน (Pre-test)</span>
-          <div className="text-4xl font-black text-slate-700 mt-2">{pre} <span className="text-sm font-medium text-slate-400">/ {maxPre}</span></div>
+      {/* การ์ดสรุปคะแนน 4 โมดูล (เต็ม 24 คะแนน) + คะแนนชิ้นงานรวม (เต็ม 100 คะแนน) */}
+      <div className="print:hidden grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="p-5 rounded-[24px] bg-white border border-slate-200/80 text-center shadow-xs">
+          <span className="text-xs text-slate-500 font-bold">ก่อนเรียน (4 โมดูล)</span>
+          <div className="text-3xl sm:text-4xl font-black text-slate-700 mt-1.5">
+            {analytics.preTotal}{' '}
+            <span className="text-sm font-semibold text-slate-400">/ {analytics.maxScore}</span>
+          </div>
         </div>
 
-        <div className="p-6 rounded-[24px] bg-teal-50/50 border border-teal-200 text-center shadow-xs">
-          <span className="text-xs text-teal-800 uppercase font-bold tracking-wider">คะแนนหลังเรียน (Post-test)</span>
-          <div className="text-4xl font-black text-teal-700 mt-2">{post} <span className="text-sm font-medium text-teal-500">/ {maxPost}</span></div>
+        <div className="p-5 rounded-[24px] bg-teal-50/60 border border-teal-200 text-center shadow-xs">
+          <span className="text-xs text-teal-800 font-bold">หลังเรียน (4 โมดูล)</span>
+          <div className="text-3xl sm:text-4xl font-black text-[#0d9488] mt-1.5">
+            {analytics.postTotal}{' '}
+            <span className="text-sm font-semibold text-teal-600">/ {analytics.maxScore}</span>
+          </div>
         </div>
 
-        <div className="p-6 rounded-[24px] bg-emerald-50/50 border border-emerald-200 text-center shadow-xs">
-          <span className="text-xs text-emerald-800 uppercase font-bold tracking-wider flex items-center justify-center gap-1">
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" /> อัตราพัฒนาการ (Growth)
+        <div className="p-5 rounded-[24px] bg-emerald-50/60 border border-emerald-200 text-center shadow-xs">
+          <span className="text-xs text-emerald-800 font-bold inline-flex items-center justify-center gap-1">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" /> พัฒนาการ
           </span>
-          <div className="text-4xl font-black text-emerald-700 mt-2">
-            {diff >= 0 ? `+${growthPct}%` : `${growthPct}%`}
+          <div className="text-3xl sm:text-4xl font-black text-emerald-700 mt-1.5">
+            {analytics.diff >= 0 ? `+${analytics.diff}` : analytics.diff}{' '}
+            <span className="text-xs sm:text-sm font-bold text-emerald-600">
+              ({analytics.diff >= 0 ? `+${analytics.growthPct}%` : `${analytics.growthPct}%`})
+            </span>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-[24px] bg-amber-50/60 border border-amber-200 text-center shadow-xs">
+          <span className="text-xs text-amber-900 font-bold inline-flex items-center justify-center gap-1">
+            <FileCheck2 className="w-3.5 h-3.5 text-amber-700" /> ชิ้นงาน 10 หน่วย
+          </span>
+          <div className="text-3xl sm:text-4xl font-black text-amber-800 mt-1.5">
+            {analytics.rubricTotal}{' '}
+            <span className="text-sm font-semibold text-amber-600">/ 100</span>
           </div>
         </div>
       </div>
 
-      {/* Charts Grid (Chart.js) (hidden when printing) */}
+      {/* กราฟเปรียบเทียบคะแนน 4 โมดูล (24 คะแนน) & สมรรถนะ 4 มิติ */}
       <div className="print:hidden grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Bar Chart */}
         <div className="p-6 rounded-[28px] bg-white border border-slate-200/80 shadow-xs">
           <h4 className="font-extrabold text-slate-900 text-sm sm:text-base mb-4 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-teal-600" />
-            เปรียบเทียบคะแนน Pre-test vs Post-test (เต็ม {maxPost} คะแนน)
+            <BarChart3 className="w-5 h-5 text-[#0d9488]" />
+            <span>คะแนนก่อน–หลังเรียน 4 โมดูล (รวมเต็ม 24 คะแนน)</span>
           </h4>
           <div className="relative h-64 w-full">
             <canvas ref={barChartRef} />
           </div>
         </div>
 
-        {/* Radar Chart */}
         <div className="p-6 rounded-[28px] bg-white border border-slate-200/80 shadow-xs">
           <h4 className="font-extrabold text-slate-900 text-sm sm:text-base mb-4 flex items-center gap-2">
-            <Radar className="w-5 h-5 text-teal-600" />
-            ประเมินสมรรถนะภาวะผู้นำ 4 มิติ
+            <Radar className="w-5 h-5 text-[#0d9488]" />
+            <span>สมรรถนะภาวะผู้นำดิจิทัล 4 มิติ (%)</span>
           </h4>
           <div className="relative h-64 w-full">
             <canvas ref={radarChartRef} />
@@ -272,106 +406,191 @@ export const CertificateView: React.FC<CertificateViewProps> = ({ profile, progr
         </div>
       </div>
 
-      {/* Certificate Printable Card (A4 Landscape: 297mm x 210mm) */}
+      {/* =====================================================================
+          เกียรติบัตร A4 แนวนอน — สไตล์ LUNO Executive (Navy & Teal-Gold)
+          ฟอนต์ Noto Serif Thai (หัวเรื่องและชื่อ) + Sarabun (เนื้อหาและผู้ลงนาม)
+         ===================================================================== */}
       <div
         id="certificate-printable"
-        className="relative overflow-hidden w-full max-w-[297mm] md:aspect-[297/210] mx-auto rounded-[20px] p-8 sm:p-12 bg-[#fcfdfa] border-[8px] border-[#0f172a] shadow-xl text-center text-slate-900 flex flex-col justify-between print:rounded-none print:shadow-none print:border-[6px] print:m-0"
+        className="relative overflow-hidden w-full max-w-[297mm] md:aspect-[297/210] mx-auto rounded-[18px] bg-[#fefdfb] shadow-2xl text-center text-[#0f2342] flex flex-col justify-between p-5 sm:p-8 print:rounded-none print:shadow-none print:m-0"
+        style={{
+          border: '10px solid #0f2342',
+          backgroundImage:
+            'radial-gradient(circle at 50% 45%, rgba(13,148,136,0.045) 0%, rgba(197,155,39,0.03) 45%, rgba(254,253,251,1) 80%)'
+        }}
       >
-        {/* Inner Gold Border */}
-        <div className="absolute inset-2.5 sm:inset-3.5 border-2 border-amber-600/60 rounded-xl pointer-events-none" />
-        
-        {/* Decorative Gold Corners */}
-        <div className="absolute top-4 left-4 w-8 sm:w-12 h-8 sm:h-12 border-t-2 border-l-2 border-amber-600 pointer-events-none" />
-        <div className="absolute top-4 right-4 w-8 sm:w-12 h-8 sm:h-12 border-t-2 border-r-2 border-amber-600 pointer-events-none" />
-        <div className="absolute bottom-4 left-4 w-8 sm:w-12 h-8 sm:h-12 border-b-2 border-l-2 border-amber-600 pointer-events-none" />
-        <div className="absolute bottom-4 right-4 w-8 sm:w-12 h-8 sm:h-12 border-b-2 border-r-2 border-amber-600 pointer-events-none" />
+        {/* แถบสีมรกต–ทองตกแต่งขอบบนและขอบล่าง */}
+        <div
+          className="absolute top-0 left-0 right-0 h-1.5 pointer-events-none"
+          style={{ background: 'linear-gradient(90deg, #0f2342 0%, #0d9488 28%, #d4af37 50%, #0d9488 72%, #0f2342 100%)' }}
+        />
+        <div
+          className="absolute bottom-0 left-0 right-0 h-1.5 pointer-events-none"
+          style={{ background: 'linear-gradient(90deg, #0f2342 0%, #0d9488 28%, #d4af37 50%, #0d9488 72%, #0f2342 100%)' }}
+        />
 
-        <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col justify-between relative z-10 py-1">
-          {/* Top Institutional Logos Area (KKU / Faculty of Education KKU / OBEC Khon Kaen Area 1) */}
-          <div className="space-y-2.5 sm:space-y-3">
-            <div className="flex items-center justify-center gap-6 sm:gap-10 pt-1">
-              <div className="flex flex-col items-center">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 shadow-xs border border-amber-200/80 flex items-center justify-center">
-                  <img
-                    src="./logos/kku-logo.png"
-                    alt="ตราสัญลักษณ์มหาวิทยาลัยขอนแก่น"
-                    className="max-w-full max-h-full object-contain"
-                  />
-                </div>
-              </div>
+        {/* กรอบทองสองชั้นด้านใน */}
+        <div
+          className="absolute inset-2.5 sm:inset-3.5 pointer-events-none rounded-[8px]"
+          style={{ border: '2px solid #c59b27' }}
+        />
+        <div
+          className="absolute inset-4 sm:inset-5 pointer-events-none rounded-[5px]"
+          style={{ border: '1px solid rgba(13, 148, 136, 0.45)' }}
+        />
 
-              <div className="flex flex-col items-center">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 shadow-xs border border-amber-200/80 flex items-center justify-center">
-                  <img
-                    src="./logos/ed-kku-logo.jpg"
-                    alt="ตราสัญลักษณ์คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น"
-                    className="max-w-full max-h-full object-contain"
-                  />
-                </div>
-              </div>
+        {/* ลวดลายมุมกรอบทั้ง 4 มุม (SVG คมชัดทุกขนาดและตอนพิมพ์ PDF) */}
+        <svg className="absolute top-3 left-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none" viewBox="0 0 64 64" fill="none">
+          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
+          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
+          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
+          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
+        </svg>
+        <svg className="absolute top-3 right-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none scale-x-[-1]" viewBox="0 0 64 64" fill="none">
+          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
+          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
+          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
+          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
+        </svg>
+        <svg className="absolute bottom-3 left-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none scale-y-[-1]" viewBox="0 0 64 64" fill="none">
+          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
+          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
+          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
+          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
+        </svg>
+        <svg className="absolute bottom-3 right-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none scale-x-[-1] scale-y-[-1]" viewBox="0 0 64 64" fill="none">
+          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
+          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
+          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
+          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
+        </svg>
 
-              <div className="flex flex-col items-center">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 shadow-xs border border-amber-200/80 flex items-center justify-center">
-                  <img
-                    src="./logos/obec-logo.jpg"
-                    alt="ตราสัญลักษณ์สำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน สพป.ขอนแก่น เขต 1"
-                    className="max-w-full max-h-full object-contain"
-                  />
-                </div>
-              </div>
+        {/* ลายน้ำตราสัญลักษณ์จางๆ ตรงกลางหลังข้อความ */}
+        <div
+          className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
+          style={{ opacity: 0.04 }}
+        >
+          <img
+            src="./logos/kku-logo.png"
+            alt=""
+            aria-hidden="true"
+            className="w-64 h-64 sm:w-80 sm:h-80 object-contain"
+          />
+        </div>
+
+        {/* เนื้อหาหลักภายในกรอบเกียรติบัตร */}
+        <div className="relative z-10 flex-1 flex flex-col justify-between px-4 sm:px-10 py-3 sm:py-5">
+          {/* แถวบนสุด: เลขที่เกียรติบัตรมุมขวาบน */}
+          <div className="flex justify-end">
+            <div className="text-[11px] sm:text-xs font-bold tracking-wide text-[#0f2342]/80 bg-white/80 px-3 py-0.5 rounded-full border border-[#c59b27]/40">
+              เลขที่ {certCode}
             </div>
-
-            <div className="text-xs sm:text-sm tracking-wide text-slate-600 font-extrabold leading-snug">
-              มหาวิทยาลัยขอนแก่น • คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น
-              <br className="sm:hidden" />
-              <span className="hidden sm:inline"> • </span>
-              สำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน (สพป.ขอนแก่น เขต 1)
-            </div>
-
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-              เกียรติบัตรรับรองสมรรถนะผู้นำดิจิทัล
-            </h2>
           </div>
 
-          <div className="space-y-2.5 my-3">
-            <p className="text-xs sm:text-sm text-slate-500">
+          {/* ส่วนหัว: ตราสัญลักษณ์ 3 หน่วยงาน (โปร่งสะอาด ไม่มีกรอบกล่อง) + ชื่อหน่วยงาน + หัวเรื่อง */}
+          <div className="space-y-2 sm:space-y-2.5">
+            <div className="flex items-center justify-center gap-7 sm:gap-11">
+              <img
+                src="./logos/kku-logo.png"
+                alt="ตราสัญลักษณ์มหาวิทยาลัยขอนแก่น"
+                className="h-14 sm:h-[74px] w-auto object-contain"
+              />
+              <img
+                src="./logos/ed-kku-logo.jpg"
+                alt="ตราสัญลักษณ์คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น"
+                className="h-14 sm:h-[74px] w-auto object-contain rounded-full"
+              />
+              <img
+                src="./logos/obec-logo.jpg"
+                alt="ตราสัญลักษณ์สำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน สพป.ขอนแก่น เขต 1"
+                className="h-14 sm:h-[74px] w-auto object-contain"
+              />
+            </div>
+
+            <div className="text-xs sm:text-sm font-bold text-[#0f2342]/85 tracking-wide leading-snug">
+              มหาวิทยาลัยขอนแก่น • คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น • สำนักงานเขตพื้นที่การศึกษาประถมศึกษาขอนแก่น เขต 1
+            </div>
+
+            <div className="pt-0.5">
+              <h2
+                className="cert-serif text-3xl sm:text-[42px] font-bold tracking-wide text-[#0f2342] leading-tight"
+                style={{ fontFamily: '"Noto Serif Thai", "Sarabun", serif' }}
+              >
+                เกียรติบัตร
+              </h2>
+              <div className="flex items-center justify-center gap-2.5 mt-1">
+                <span className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-r from-transparent to-[#c59b27]" />
+                <span className="text-xs sm:text-sm font-extrabold text-[#0d9488] tracking-wide">
+                  รับรองสมรรถนะภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก
+                </span>
+                <span className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-l from-transparent to-[#c59b27]" />
+              </div>
+            </div>
+          </div>
+
+          {/* ส่วนกลาง: ชื่อผู้รับเกียรติบัตร + สถานศึกษา + ข้อความรับรอง */}
+          <div className="space-y-2 sm:space-y-2.5 my-2">
+            <p className="text-xs sm:text-sm text-slate-600 font-semibold">
               ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า
             </p>
 
-            <div className="text-2xl sm:text-4xl font-black text-slate-900 border-b-2 border-amber-500/80 pb-2 inline-block min-w-[300px] px-8">
-              {profile.name}
+            <div>
+              <div
+                className="cert-serif text-2xl sm:text-[36px] font-bold text-[#0f2342] inline-block px-8 pb-1.5 leading-tight"
+                style={{
+                  fontFamily: '"Noto Serif Thai", "Sarabun", serif',
+                  borderBottom: '2px solid #c59b27'
+                }}
+              >
+                {profile.name}
+              </div>
             </div>
 
-            <p className="text-sm sm:text-base text-slate-700 font-medium">
-              สถานศึกษา: <span className="text-slate-900 font-bold">{profile.school || 'สถานศึกษาขนาดเล็ก'}</span>
+            <p className="text-sm sm:text-base text-[#0d9488] font-extrabold">
+              {profile.school || 'สถานศึกษาขนาดเล็ก'}
             </p>
 
-            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed pt-1">
-              ได้ผ่านการพัฒนาภาวะผู้นำดิจิทัลของผู้บริหารสถานศึกษาขนาดเล็ก ครบทั้ง 4 โมดูล 10 หน่วยการเรียนรู้
-              (การสื่อสารเชิงดิจิทัล, การสร้างวิถีการเรียนรู้เชิงดิจิทัล, การพัฒนาสู่ความเป็นมืออาชีพ, การสร้างค่านิยมเชิงดิจิทัล)
-              ตามเกณฑ์มาตรฐานโปรแกรม LUNO เป็นผลสำเร็จสมบูรณ์
+            <p className="text-xs sm:text-[15px] text-slate-700 max-w-3xl mx-auto leading-relaxed font-medium">
+              ได้ผ่านการพัฒนาตามโปรแกรมเสริมสร้างภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก (LUNO)
+              ครบทั้ง 4 โมดูล 10 หน่วยการเรียนรู้ ได้แก่ การสื่อสารเชิงดิจิทัล การสร้างวิถีการเรียนรู้เชิงดิจิทัล
+              การพัฒนาสู่ความเป็นมืออาชีพ และการสร้างค่านิยมเชิงดิจิทัล เป็นผลสำเร็จตามเกณฑ์มาตรฐานของหลักสูตร
+            </p>
+
+            <p className="text-xs sm:text-sm font-bold text-[#0f2342]/90 pt-0.5">
+              ให้ไว้ ณ วันที่ {certDate}
             </p>
           </div>
 
-          {/* Bottom signatures and certification info */}
-          <div className="pt-4 flex justify-between items-end text-xs text-slate-500 border-t border-slate-200 mt-2 px-4">
-            <div className="text-left space-y-1">
-              <div className="font-bold text-teal-800">รหัสรับรอง: {certCode}</div>
-              <div className="text-slate-500">ออกให้ ณ วันที่ {certDate}</div>
+          {/* ส่วนลงนาม 2 ท่านแบบสมมาตรกึ่งกลางด้านล่าง */}
+          <div className="grid grid-cols-2 gap-6 sm:gap-12 pt-2 sm:pt-3 max-w-4xl mx-auto w-full items-start">
+            {/* ผู้ลงนามที่ 1 */}
+            <div className="flex flex-col items-center text-center">
+              <div className="h-9 sm:h-11 w-44 sm:w-52 border-b border-dotted border-slate-400 mb-1.5" />
+              <div className="text-xs sm:text-sm font-extrabold text-[#0f2342]">
+                (รศ.ดร.อิศรา ก้านจักร)
+              </div>
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug mt-0.5">
+                คณบดีคณะศึกษาศาสตร์
+                <br />
+                มหาวิทยาลัยขอนแก่น
+              </div>
             </div>
 
-            <div className="text-center">
-              <div className="font-medium text-slate-800 text-xs sm:text-sm mb-1">
-                (นายกาลวิน อดทน, นางสาวณัฎฐธิดา ใจอักษร, นางสาวบุษยา ศรีเพชร์)
+            {/* ผู้ลงนามที่ 2 */}
+            <div className="flex flex-col items-center text-center">
+              <div className="h-9 sm:h-11 w-44 sm:w-52 border-b border-dotted border-slate-400 mb-1.5" />
+              <div className="text-xs sm:text-sm font-extrabold text-[#0f2342]">
+                (ผศ.ดร.ดาวรุวรรณ ถวิลการ)
               </div>
-              <div className="border-t border-slate-300 pt-1 text-slate-500 text-[11px]">
-                คณะผู้พัฒนาโปรแกรมและงานวิจัย LUNO
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug mt-0.5">
+                ประธานคณะกรรมการบริหารหลักสูตรศึกษาศาสตรมหาบัณฑิต
+                <br />
+                สาขาวิชาการบริหารการศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น
               </div>
             </div>
           </div>
         </div>
       </div>
-
     </div>
   );
 };
