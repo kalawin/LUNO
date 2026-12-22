@@ -407,68 +407,69 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       </div>
 
       {/* =====================================================================
-          เกียรติบัตร A4 แนวนอน — สไตล์ LUNO Executive (Navy & Teal-Gold)
-          ฟอนต์ Noto Serif Thai (หัวเรื่องและชื่อ) + Sarabun (เนื้อหาและผู้ลงนาม)
+          เกียรติบัตร A4 แนวนอน — ดีไซน์โปร่ง โล่ง อ่านง่ายตามแบบคณะศึกษาศาสตร์ มข.
+          โทนสี LUNO Executive (กรมท่า #0f2342 • เขียวมรกต #0d9488 • ทอง #c59b27)
+          ฟอนต์ Prompt สะอาด คมชัด อ่านง่ายทุกบรรทัด
          ===================================================================== */}
       <div
         id="certificate-printable"
-        className="relative overflow-hidden w-full max-w-[297mm] md:aspect-[297/210] mx-auto rounded-[18px] bg-[#fefdfb] shadow-2xl text-center text-[#0f2342] flex flex-col justify-between p-5 sm:p-8 print:rounded-none print:shadow-none print:m-0"
+        className="cert-display relative overflow-hidden w-full max-w-[297mm] md:aspect-[297/210] mx-auto rounded-[18px] bg-[#ffffff] shadow-2xl text-center text-[#0f172a] flex flex-col justify-between p-6 sm:p-10 print:rounded-none print:shadow-none print:m-0"
         style={{
-          border: '10px solid #0f2342',
+          fontFamily: '"Prompt", "Sarabun", sans-serif',
           backgroundImage:
-            'radial-gradient(circle at 50% 45%, rgba(13,148,136,0.045) 0%, rgba(197,155,39,0.03) 45%, rgba(254,253,251,1) 80%)'
+            'radial-gradient(circle at 50% 42%, rgba(255,255,255,1) 35%, rgba(237,245,247,0.75) 100%)'
         }}
       >
-        {/* แถบสีมรกต–ทองตกแต่งขอบบนและขอบล่าง */}
-        <div
-          className="absolute top-0 left-0 right-0 h-1.5 pointer-events-none"
-          style={{ background: 'linear-gradient(90deg, #0f2342 0%, #0d9488 28%, #d4af37 50%, #0d9488 72%, #0f2342 100%)' }}
-        />
-        <div
-          className="absolute bottom-0 left-0 right-0 h-1.5 pointer-events-none"
-          style={{ background: 'linear-gradient(90deg, #0f2342 0%, #0d9488 28%, #d4af37 50%, #0d9488 72%, #0f2342 100%)' }}
-        />
-
-        {/* กรอบทองสองชั้นด้านใน */}
-        <div
-          className="absolute inset-2.5 sm:inset-3.5 pointer-events-none rounded-[8px]"
-          style={{ border: '2px solid #c59b27' }}
-        />
-        <div
-          className="absolute inset-4 sm:inset-5 pointer-events-none rounded-[5px]"
-          style={{ border: '1px solid rgba(13, 148, 136, 0.45)' }}
-        />
-
-        {/* ลวดลายมุมกรอบทั้ง 4 มุม (SVG คมชัดทุกขนาดและตอนพิมพ์ PDF) */}
-        <svg className="absolute top-3 left-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none" viewBox="0 0 64 64" fill="none">
-          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
-          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
-          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
-          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
-        </svg>
-        <svg className="absolute top-3 right-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none scale-x-[-1]" viewBox="0 0 64 64" fill="none">
-          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
-          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
-          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
-          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
-        </svg>
-        <svg className="absolute bottom-3 left-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none scale-y-[-1]" viewBox="0 0 64 64" fill="none">
-          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
-          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
-          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
-          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
-        </svg>
-        <svg className="absolute bottom-3 right-3 w-12 h-12 sm:w-16 sm:h-16 pointer-events-none scale-x-[-1] scale-y-[-1]" viewBox="0 0 64 64" fill="none">
-          <path d="M4 44V4H44" stroke="#c59b27" strokeWidth="3" />
-          <path d="M12 36V12H36" stroke="#0d9488" strokeWidth="1.5" />
-          <rect x="4" y="4" width="8" height="8" fill="#0f2342" />
-          <circle cx="12" cy="12" r="2.5" fill="#d4af37" />
+        {/* ริบบิ้นเรขาคณิตมุมล่างซ้ายและขวา (สไตล์เดียวกับแบบอ้างอิง โทน Navy–Teal–Gold) */}
+        <svg
+          className="absolute bottom-0 left-0 w-36 sm:w-52 h-auto pointer-events-none select-none"
+          viewBox="0 0 220 340"
+          fill="none"
+          preserveAspectRatio="none"
+        >
+          <path d="M0 70 L52 125 L52 280 L110 340 L0 340 Z" fill="#0d9488" fillOpacity="0.16" />
+          <path d="M0 120 L38 160 L38 295 L82 340 L0 340 Z" fill="#0d9488" fillOpacity="0.82" />
+          <path d="M0 185 L26 212 L26 312 L54 340 L0 340 Z" fill="#0f2342" />
+          <path d="M0 95 L44 140 L44 288 L95 340" stroke="#c59b27" strokeWidth="2.5" />
         </svg>
 
-        {/* ลายน้ำตราสัญลักษณ์จางๆ ตรงกลางหลังข้อความ */}
+        <svg
+          className="absolute bottom-0 right-0 w-36 sm:w-52 h-auto pointer-events-none select-none scale-x-[-1]"
+          viewBox="0 0 220 340"
+          fill="none"
+          preserveAspectRatio="none"
+        >
+          <path d="M0 70 L52 125 L52 280 L110 340 L0 340 Z" fill="#0d9488" fillOpacity="0.16" />
+          <path d="M0 120 L38 160 L38 295 L82 340 L0 340 Z" fill="#0d9488" fillOpacity="0.82" />
+          <path d="M0 185 L26 212 L26 312 L54 340 L0 340 Z" fill="#0f2342" />
+          <path d="M0 95 L44 140 L44 288 L95 340" stroke="#c59b27" strokeWidth="2.5" />
+        </svg>
+
+        {/* กรอบเส้นบางเปิดช่องด้านบนรับตราสัญลักษณ์ (แบบเดียวกับตัวอย่าง) */}
+        <div
+          className="absolute inset-5 sm:inset-8 pointer-events-none"
+          style={{
+            borderLeft: '2px solid #0d9488',
+            borderRight: '2px solid #0d9488',
+            borderBottom: '2px solid #0d9488'
+          }}
+        />
+        {/* เส้นบนฝั่งซ้ายและขวาพร้อมหัวเพชร (◆) เว้นช่องกลางสำหรับตราสัญลักษณ์ 3 ตรา */}
+        <div className="absolute top-5 sm:top-8 left-5 sm:left-8 right-5 sm:right-8 flex items-center justify-between pointer-events-none">
+          <div className="flex items-center w-[26%] sm:w-[30%]">
+            <div className="flex-1 h-[2px] bg-[#0d9488]" />
+            <div className="w-2.5 h-2.5 rotate-45 border-2 border-[#c59b27] bg-white shrink-0" />
+          </div>
+          <div className="flex items-center w-[26%] sm:w-[30%]">
+            <div className="w-2.5 h-2.5 rotate-45 border-2 border-[#c59b27] bg-white shrink-0" />
+            <div className="flex-1 h-[2px] bg-[#0d9488]" />
+          </div>
+        </div>
+
+        {/* ลายน้ำตราสัญลักษณ์จางมากด้านหลัง */}
         <div
           className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
-          style={{ opacity: 0.04 }}
+          style={{ opacity: 0.035 }}
         >
           <img
             src="./logos/kku-logo.png"
@@ -478,104 +479,92 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
           />
         </div>
 
-        {/* เนื้อหาหลักภายในกรอบเกียรติบัตร */}
-        <div className="relative z-10 flex-1 flex flex-col justify-between px-4 sm:px-10 py-3 sm:py-5">
-          {/* แถวบนสุด: เลขที่เกียรติบัตรมุมขวาบน */}
-          <div className="flex justify-end">
-            <div className="text-[11px] sm:text-xs font-bold tracking-wide text-[#0f2342]/80 bg-white/80 px-3 py-0.5 rounded-full border border-[#c59b27]/40">
-              เลขที่ {certCode}
-            </div>
-          </div>
+        {/* เลขที่เกียรติบัตร (มุมขวาบนเรียบร้อย ไม่รบกวนสายตา) */}
+        <div className="absolute top-7 sm:top-10 right-8 sm:right-12 z-20 text-[11px] sm:text-xs font-semibold text-slate-500">
+          เลขที่ {certCode}
+        </div>
 
-          {/* ส่วนหัว: ตราสัญลักษณ์ 3 หน่วยงาน (โปร่งสะอาด ไม่มีกรอบกล่อง) + ชื่อหน่วยงาน + หัวเรื่อง */}
-          <div className="space-y-2 sm:space-y-2.5">
-            <div className="flex items-center justify-center gap-7 sm:gap-11">
+        {/* เนื้อหาหลัก — กระชับ โปร่ง โล่ง อ่านชัดเจนทุกบรรทัด */}
+        <div className="relative z-10 flex-1 flex flex-col justify-between px-6 sm:px-14 pt-1 pb-3 sm:pb-5">
+          {/* 1. ส่วนบน: ตราสัญลักษณ์ 3 หน่วยงาน + ชื่อหน่วยงาน + คำนำ */}
+          <div className="space-y-2 sm:space-y-3">
+            <div className="flex items-center justify-center gap-6 sm:gap-9 -mt-1 sm:-mt-2">
               <img
                 src="./logos/kku-logo.png"
                 alt="ตราสัญลักษณ์มหาวิทยาลัยขอนแก่น"
-                className="h-14 sm:h-[74px] w-auto object-contain"
+                className="h-14 sm:h-[78px] w-auto object-contain"
               />
               <img
                 src="./logos/ed-kku-logo.jpg"
                 alt="ตราสัญลักษณ์คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น"
-                className="h-14 sm:h-[74px] w-auto object-contain rounded-full"
+                className="h-14 sm:h-[78px] w-auto object-contain rounded-full"
               />
               <img
                 src="./logos/obec-logo.jpg"
                 alt="ตราสัญลักษณ์สำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน สพป.ขอนแก่น เขต 1"
-                className="h-14 sm:h-[74px] w-auto object-contain"
+                className="h-14 sm:h-[78px] w-auto object-contain"
               />
             </div>
 
-            <div className="text-xs sm:text-sm font-bold text-[#0f2342]/85 tracking-wide leading-snug">
-              มหาวิทยาลัยขอนแก่น • คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น • สำนักงานเขตพื้นที่การศึกษาประถมศึกษาขอนแก่น เขต 1
+            <div className="space-y-1">
+              <h2 className="text-xl sm:text-[30px] font-bold text-[#0f2342] tracking-tight leading-snug">
+                คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น
+              </h2>
+              <p className="text-sm sm:text-[19px] font-medium text-slate-700">
+                ขอมอบเกียรติบัตรนี้เพื่อแสดงว่า
+              </p>
             </div>
 
-            <div className="pt-0.5">
-              <h2
-                className="cert-serif text-3xl sm:text-[42px] font-bold tracking-wide text-[#0f2342] leading-tight"
-                style={{ fontFamily: '"Noto Serif Thai", "Sarabun", serif' }}
-              >
-                เกียรติบัตร
-              </h2>
-              <div className="flex items-center justify-center gap-2.5 mt-1">
-                <span className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-r from-transparent to-[#c59b27]" />
-                <span className="text-xs sm:text-sm font-extrabold text-[#0d9488] tracking-wide">
-                  รับรองสมรรถนะภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก
-                </span>
-                <span className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-l from-transparent to-[#c59b27]" />
-              </div>
+            {/* เส้นคั่นหัวเพชรกลางหน้า */}
+            <div className="flex items-center justify-center">
+              <div className="w-2 h-2 rotate-45 border-2 border-[#c59b27] bg-white" />
+              <div className="w-36 sm:w-52 h-[2px] bg-[#0d9488]" />
+              <div className="w-2 h-2 rotate-45 border-2 border-[#c59b27] bg-white" />
             </div>
           </div>
 
-          {/* ส่วนกลาง: ชื่อผู้รับเกียรติบัตร + สถานศึกษา + ข้อความรับรอง */}
-          <div className="space-y-2 sm:space-y-2.5 my-2">
-            <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-              ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า
-            </p>
-
-            <div>
-              <div
-                className="cert-serif text-2xl sm:text-[36px] font-bold text-[#0f2342] inline-block px-8 pb-1.5 leading-tight"
-                style={{
-                  fontFamily: '"Noto Serif Thai", "Sarabun", serif',
-                  borderBottom: '2px solid #c59b27'
-                }}
-              >
+          {/* 2. ส่วนกลาง: ชื่อผู้รับเกียรติบัตร + โรงเรียน + ชื่อโปรแกรมกระชับ + วันที่ */}
+          <div className="space-y-2.5 sm:space-y-3.5 my-2">
+            <div className="space-y-1">
+              <div className="text-2xl sm:text-[38px] font-bold text-[#0f2342] leading-tight">
                 {profile.name}
               </div>
+              {profile.school && (
+                <div className="text-sm sm:text-[17px] font-medium text-slate-600">
+                  {profile.school}
+                </div>
+              )}
             </div>
 
-            <p className="text-sm sm:text-base text-[#0d9488] font-extrabold">
-              {profile.school || 'สถานศึกษาขนาดเล็ก'}
-            </p>
+            <div className="space-y-1 pt-1">
+              <div className="text-base sm:text-[22px] font-bold text-[#0f2342]">
+                ได้ผ่านการพัฒนาตามโปรแกรม
+              </div>
+              <div className="text-base sm:text-[23px] font-semibold text-[#0d9488] leading-snug">
+                “ภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก (LUNO)”
+              </div>
+            </div>
 
-            <p className="text-xs sm:text-[15px] text-slate-700 max-w-3xl mx-auto leading-relaxed font-medium">
-              ได้ผ่านการพัฒนาตามโปรแกรมเสริมสร้างภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก (LUNO)
-              ครบทั้ง 4 โมดูล 10 หน่วยการเรียนรู้ ได้แก่ การสื่อสารเชิงดิจิทัล การสร้างวิถีการเรียนรู้เชิงดิจิทัล
-              การพัฒนาสู่ความเป็นมืออาชีพ และการสร้างค่านิยมเชิงดิจิทัล เป็นผลสำเร็จตามเกณฑ์มาตรฐานของหลักสูตร
-            </p>
-
-            <p className="text-xs sm:text-sm font-bold text-[#0f2342]/90 pt-0.5">
+            <div className="text-sm sm:text-[17px] font-medium text-slate-700 pt-1">
               ให้ไว้ ณ วันที่ {certDate}
-            </p>
+            </div>
           </div>
 
-          {/* ส่วนลงนาม 2 ท่านแบบสมมาตรกึ่งกลางด้านล่าง */}
-          <div className="grid grid-cols-2 gap-6 sm:gap-12 pt-1 sm:pt-2 max-w-4xl mx-auto w-full items-start">
+          {/* 3. ส่วนล่าง: ผู้ลงนาม 2 ท่าน สมมาตรชัดเจนพร้อมลายเซ็นจริง */}
+          <div className="grid grid-cols-2 gap-6 sm:gap-12 max-w-4xl mx-auto w-full pt-1 items-start">
             {/* ผู้ลงนามที่ 1 */}
             <div className="flex flex-col items-center text-center">
-              <div className="h-12 sm:h-14 w-48 sm:w-56 border-b border-dotted border-slate-400 mb-1.5 flex items-end justify-center pb-0.5">
+              <div className="h-12 sm:h-14 w-48 sm:w-56 border-b border-dotted border-slate-500 mb-1.5 flex items-end justify-center pb-0.5">
                 <img
                   src="./signatures/sign-issara.jpg"
                   alt="ลายเซ็น รศ.ดร.อิศรา ก้านจักร"
                   className="max-h-12 sm:max-h-14 w-auto object-contain mix-blend-multiply select-none pointer-events-none"
                 />
               </div>
-              <div className="text-xs sm:text-sm font-extrabold text-[#0f2342]">
-                (รศ.ดร.อิศรา ก้านจักร)
+              <div className="text-xs sm:text-[15px] font-semibold text-[#0f2342]">
+                (รองศาสตราจารย์ ดร.อิศรา ก้านจักร)
               </div>
-              <div className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug mt-0.5">
+              <div className="text-[11px] sm:text-[13px] font-normal text-slate-600 leading-snug mt-0.5">
                 คณบดีคณะศึกษาศาสตร์
                 <br />
                 มหาวิทยาลัยขอนแก่น
@@ -584,17 +573,17 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 
             {/* ผู้ลงนามที่ 2 */}
             <div className="flex flex-col items-center text-center">
-              <div className="h-12 sm:h-14 w-48 sm:w-56 border-b border-dotted border-slate-400 mb-1.5 flex items-end justify-center pb-0.5">
+              <div className="h-12 sm:h-14 w-48 sm:w-56 border-b border-dotted border-slate-500 mb-1.5 flex items-end justify-center pb-0.5">
                 <img
                   src="./signatures/sign-dawruwan.jpg"
                   alt="ลายเซ็น ผศ.ดร.ดาวรุวรรณ ถวิลการ"
                   className="max-h-11 sm:max-h-13 w-auto object-contain mix-blend-multiply select-none pointer-events-none"
                 />
               </div>
-              <div className="text-xs sm:text-sm font-extrabold text-[#0f2342]">
-                (ผศ.ดร.ดาวรุวรรณ ถวิลการ)
+              <div className="text-xs sm:text-[15px] font-semibold text-[#0f2342]">
+                (ผู้ช่วยศาสตราจารย์ ดร.ดาวรุวรรณ ถวิลการ)
               </div>
-              <div className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug mt-0.5">
+              <div className="text-[11px] sm:text-[13px] font-normal text-slate-600 leading-snug mt-0.5">
                 ประธานคณะกรรมการบริหารหลักสูตรศึกษาศาสตรมหาบัณฑิต
                 <br />
                 สาขาวิชาการบริหารการศึกษา คณะศึกษาศาสตร์ มหาวิทยาลัยขอนแก่น
