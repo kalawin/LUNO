@@ -34,6 +34,11 @@ export const UNIT_STAGE_VIDEOS: Record<string, UnitStageVideos> = {
     step2: './videos/unit2_2_step2.mp4',
     step3: './videos/unit2_2_step3.mp4'
   },
+  '2.3': {
+    step1: './videos/unit2_3_step1.mp4',
+    step2: './videos/unit2_3_step2.mp4',
+    step3: './videos/unit2_3_step3.mp4'
+  },
   '3.1': {
     step1: './videos/unit3_1_step1.mp4',
     step2: './videos/unit3_1_step2.mp4',
