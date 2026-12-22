@@ -26,7 +26,11 @@ import {
 import type { UnitBlueprintConfig } from '../data/unit1_2_to_1_3Data';
 import type { UserProfile, UnitSubmission } from '../types';
 import { UNITS_DATA } from '../data/modulesData';
-import { MODULE_SJT_TESTS, loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
+import {
+  MODULE_SHORT_TITLES,
+  loadModuleSJTResult,
+  type ModuleNumber
+} from '../utils/moduleSjtStorage';
 import { EvaluatorEngine, type UnitEvaluationResult } from '../utils/evaluatorEngine';
 import { UNIT_STAGE_VIDEOS } from '../data/unitVideosRegistry';
 import { STEP4_GAME_SPECS } from '../data/step4GameSpecs';
@@ -365,7 +369,7 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
       const res = loadModuleSJTResult(userEmail, m);
       return {
         moduleNumber: m,
-        title: MODULE_SJT_TESTS[m].shortTitle,
+        title: MODULE_SHORT_TITLES[m],
         preScore: res.preSubmitted ? res.preScore : null,
         postScore: res.postSubmitted ? res.postScore : null
       };

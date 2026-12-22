@@ -4,7 +4,7 @@ import { ApiService } from '../services/api';
 import { UnifiedUnitInteractive } from './UnifiedUnitInteractive';
 import { ModuleSJTTestView } from './ModuleSJTTestView';
 import { UNIT_3_1_BLUEPRINT, UNIT_3_2_BLUEPRINT } from '../data/unit3_1_to_3_2Data';
-import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../data/moduleTestsData';
+import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../utils/moduleSjtStorage';
 import { CurriculumModal } from './CurriculumModal';
 import { showToast } from '../utils/uiFeedback';
 import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 'lucide-react';
@@ -85,43 +85,43 @@ export const Level3Interactive: React.FC<Props> = ({
     lockMsg: string;
     scoreText?: string;
   }[] = [
-    {
-      id: 'pretest',
-      tag: 'ก่อนเรียน • 6 ข้อ',
-      title: 'แบบวัดก่อนเรียน',
-      done: sjtResult.preSubmitted,
-      locked: false,
-      lockMsg: '',
-      scoreText: sjtResult.preSubmitted ? `${sjtResult.preScore}/6` : undefined
-    },
-    {
-      id: '3.1',
-      tag: 'หน่วย 3.1',
-      title: 'ผู้นำต้นแบบ & AI',
-      done: isCompleted3_1,
-      locked: !adminUnlocked && !preUnlocked,
-      lockMsg: 'กรุณาทำแบบวัดก่อนเรียน Module 3 (6 ข้อ) ก่อนเริ่มหน่วย 3.1 ครับ',
-      scoreText: isCompleted3_1 ? `${submissions['3.1']?.totalScore}/10` : undefined
-    },
-    {
-      id: '3.2',
-      tag: 'หน่วย 3.2',
-      title: 'ทำงานร่วมกัน & PLC',
-      done: isCompleted3_2,
-      locked: !adminUnlocked && !isCompleted3_1,
-      lockMsg: 'กรุณาส่งงานหน่วย 3.1 ให้เรียบร้อยก่อนเข้าสู่หน่วย 3.2 ครับ',
-      scoreText: isCompleted3_2 ? `${submissions['3.2']?.totalScore}/10` : undefined
-    },
-    {
-      id: 'posttest',
-      tag: 'หลังเรียน • 6 ข้อ',
-      title: 'แบบวัดหลังเรียน',
-      done: sjtResult.postSubmitted,
-      locked: !adminUnlocked && !allUnitsDone,
-      lockMsg: 'กรุณาทำครบทั้ง 2 หน่วย (3.1–3.2) ก่อนทำแบบวัดหลังเรียน Module 3 ครับ',
-      scoreText: sjtResult.postSubmitted ? `${sjtResult.postScore}/6` : undefined
-    }
-  ];
+      {
+        id: 'pretest',
+        tag: 'ก่อนเรียน • 6 ข้อ',
+        title: 'แบบวัดก่อนเรียน',
+        done: sjtResult.preSubmitted,
+        locked: false,
+        lockMsg: '',
+        scoreText: sjtResult.preSubmitted ? `${sjtResult.preScore}/6` : undefined
+      },
+      {
+        id: '3.1',
+        tag: 'หน่วย 3.1',
+        title: 'ผู้นำต้นแบบ & AI',
+        done: isCompleted3_1,
+        locked: !adminUnlocked && !preUnlocked,
+        lockMsg: 'กรุณาทำแบบวัดก่อนเรียน Module 3 (6 ข้อ) ก่อนเริ่มหน่วย 3.1 ครับ',
+        scoreText: isCompleted3_1 ? `${submissions['3.1']?.totalScore}/10` : undefined
+      },
+      {
+        id: '3.2',
+        tag: 'หน่วย 3.2',
+        title: 'ทำงานร่วมกัน & PLC',
+        done: isCompleted3_2,
+        locked: !adminUnlocked && !isCompleted3_1,
+        lockMsg: 'กรุณาส่งงานหน่วย 3.1 ให้เรียบร้อยก่อนเข้าสู่หน่วย 3.2 ครับ',
+        scoreText: isCompleted3_2 ? `${submissions['3.2']?.totalScore}/10` : undefined
+      },
+      {
+        id: 'posttest',
+        tag: 'หลังเรียน • 6 ข้อ',
+        title: 'แบบวัดหลังเรียน',
+        done: sjtResult.postSubmitted,
+        locked: !adminUnlocked && !allUnitsDone,
+        lockMsg: 'กรุณาทำครบทั้ง 2 หน่วย (3.1–3.2) ก่อนทำแบบวัดหลังเรียน Module 3 ครับ',
+        scoreText: sjtResult.postSubmitted ? `${sjtResult.postScore}/6` : undefined
+      }
+    ];
 
   return (
     <div className="max-w-5xl mx-auto space-y-4 pb-16">
@@ -158,15 +158,14 @@ export const Level3Interactive: React.FC<Props> = ({
                   }
                   setActiveTab(item.id);
                 }}
-                className={`p-3 rounded-2xl border text-left transition ${
-                  item.locked
-                    ? 'bg-slate-50 border-slate-200 opacity-55 cursor-not-allowed text-slate-400'
-                    : active
+                className={`p-3 rounded-2xl border text-left transition ${item.locked
+                  ? 'bg-slate-50 border-slate-200 opacity-55 cursor-not-allowed text-slate-400'
+                  : active
                     ? 'bg-[#fff5f5] border-rose-400 ring-2 ring-rose-400/20 text-slate-900 shadow-2xs cursor-pointer'
                     : item.done
-                    ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50 text-slate-700 cursor-pointer'
-                    : 'bg-slate-50 border-slate-200/80 hover:border-slate-300 text-slate-700 cursor-pointer'
-                }`}
+                      ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50 text-slate-700 cursor-pointer'
+                      : 'bg-slate-50 border-slate-200/80 hover:border-slate-300 text-slate-700 cursor-pointer'
+                  }`}
               >
                 <div className="flex items-center justify-between gap-1 mb-0.5">
                   <span className="text-[11px] font-bold text-rose-700 flex items-center gap-1">

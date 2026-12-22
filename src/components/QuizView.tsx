@@ -186,13 +186,12 @@ export const QuizView: React.FC<QuizViewProps> = ({ quizType, onComplete, onBack
                 key={q.id}
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
-                className={`w-8 h-8 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer ${
-                  active
-                    ? 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-900/20'
-                    : done
+                className={`w-8 h-8 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer ${active
+                  ? 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-900/20'
+                  : done
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                     : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
-                }`}
+                  }`}
                 title={`ข้อที่ ${idx + 1}`}
               >
                 {idx + 1}
@@ -238,17 +237,15 @@ export const QuizView: React.FC<QuizViewProps> = ({ quizType, onComplete, onBack
                 key={idx}
                 type="button"
                 onClick={() => handleSelectOption(idx)}
-                className={`w-full text-left p-4 sm:p-4.5 rounded-2xl border transition-all flex items-start gap-3.5 cursor-pointer active:scale-[0.99] ${
-                  isSelected
-                    ? 'bg-teal-50/80 border-2 border-teal-600 text-teal-950 font-semibold shadow-xs ring-2 ring-teal-500/20'
-                    : 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300 hover:bg-slate-100/70 text-slate-700'
-                }`}
+                className={`w-full text-left p-4 sm:p-4.5 rounded-2xl border transition-all flex items-start gap-3.5 cursor-pointer active:scale-[0.99] ${isSelected
+                  ? 'bg-teal-50/80 border-2 border-teal-600 text-teal-950 font-semibold shadow-xs ring-2 ring-teal-500/20'
+                  : 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300 hover:bg-slate-100/70 text-slate-700'
+                  }`}
               >
-                <div className={`w-7 h-7 rounded-full border shrink-0 mt-0.5 flex items-center justify-center font-bold text-xs transition-colors ${
-                  isSelected
-                    ? 'border-teal-600 bg-teal-600 text-white shadow-xs'
-                    : 'border-slate-300 bg-white text-slate-600'
-                }`}>
+                <div className={`w-7 h-7 rounded-full border shrink-0 mt-0.5 flex items-center justify-center font-bold text-xs transition-colors ${isSelected
+                  ? 'border-teal-600 bg-teal-600 text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-600'
+                  }`}>
                   {String.fromCharCode(65 + idx)}
                 </div>
                 <span className="text-sm sm:text-base leading-relaxed pt-0.5">
@@ -266,11 +263,10 @@ export const QuizView: React.FC<QuizViewProps> = ({ quizType, onComplete, onBack
           type="button"
           onClick={handlePrev}
           disabled={currentIndex === 0}
-          className={`px-5 py-3 rounded-2xl border font-bold text-sm flex items-center gap-2 transition cursor-pointer ${
-            currentIndex === 0
-              ? 'opacity-40 cursor-not-allowed border-slate-200 text-slate-400 bg-slate-50'
-              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs'
-          }`}
+          className={`px-5 py-3 rounded-2xl border font-bold text-sm flex items-center gap-2 transition cursor-pointer ${currentIndex === 0
+            ? 'opacity-40 cursor-not-allowed border-slate-200 text-slate-400 bg-slate-50'
+            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs'
+            }`}
         >
           <ChevronLeft className="w-4 h-4" />
           <span>ข้อก่อนหน้า</span>

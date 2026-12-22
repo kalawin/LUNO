@@ -5,7 +5,7 @@ import { Unit1_1Interactive } from './Unit1_1Interactive';
 import { UnifiedUnitInteractive } from './UnifiedUnitInteractive';
 import { ModuleSJTTestView } from './ModuleSJTTestView';
 import { UNIT_1_2_BLUEPRINT, UNIT_1_3_BLUEPRINT } from '../data/unit1_2_to_1_3Data';
-import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../data/moduleTestsData';
+import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../utils/moduleSjtStorage';
 import { CurriculumModal } from './CurriculumModal';
 import { showToast } from '../utils/uiFeedback';
 import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 'lucide-react';

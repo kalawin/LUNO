@@ -38,7 +38,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
       <div className="bg-white rounded-[32px] border border-slate-200/90 max-w-lg w-full p-6 sm:p-7 shadow-2xl relative">
-        
+
         {/* Close */}
         <button
           type="button"

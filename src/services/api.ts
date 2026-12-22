@@ -1,6 +1,6 @@
 import type { UserProfile, UserProgress, StepId, UnitSubmission } from '../types';
 import { isAdminModeActive } from '../utils/adminMode';
-import { loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
+import { loadModuleSJTResult, type ModuleNumber } from '../utils/moduleSjtStorage';
 
 // URL ของ Google Apps Script Web App ที่เชื่อมต่อกับ Google Sheet ใหม่ของ Luno
 const DEFAULT_GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxFx_OGc4YO8XFu-KVh0toM4Lse0pwcCttTeEXTwc3XbF11DljJ8NrbqHiDZxo3KxUM/exec";

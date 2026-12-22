@@ -43,7 +43,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const pendingUnitsCount = Math.max(0, 10 - completedUnitsCount);
 
   // ตรวจสอบสิทธิ์แต่ละเมนู (แต่ละโมดูลมีแบบวัดก่อน–หลังเรียนแยกในตัว)
-  const isModulesUnlocked = true;
   const isAllModulesDone = completedUnitsCount >= 10;
   const aggSjt = ApiService.getAggregatedModuleSJTScores();
   const isAllFourPostTestsDone =
@@ -88,51 +87,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
           >
             <LayoutGrid className="w-5 h-5 shrink-0" />
-            <span>Overview (ภาพรวม)</span>
+            <span>ภาพรวมแดชบอร์ด</span>
           </button>
 
-          {/* 4 Modules (10 หน่วย) */}
+          {/* 4 โมดูลการเรียนรู้ (10 หน่วย + แบบวัดก่อน–หลังเรียนแยกประจำโมดูล) */}
           <button
             type="button"
             onClick={() => {
-              if (!isModulesUnlocked) {
-                showToast('🔒 กรุณาทำแบบทดสอบก่อนเรียน (Pre-test) ให้เสร็จสิ้นก่อนเริ่ม 4 Modules', 'warning');
-                return;
-              }
               if (currentStep.startsWith('level-')) {
                 onNavigate(currentStep);
               } else {
                 onNavigate('level-1');
               }
             }}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all ${!isModulesUnlocked
-              ? 'text-slate-400 opacity-60 cursor-not-allowed'
-              : activeView === 'step' && currentStep.startsWith('level-')
-                ? 'bg-slate-900 text-white shadow-md shadow-slate-900/10 cursor-pointer'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer'
-              }`}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all cursor-pointer ${
+              activeView === 'step' && currentStep.startsWith('level-')
+                ? 'bg-slate-900 text-white shadow-md shadow-slate-900/10'
+                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+            }`}
           >
             <div className="flex items-center gap-3">
-              {isModulesUnlocked ? (
-                <BookOpen className="w-5 h-5 shrink-0" />
-              ) : (
-                <Lock className="w-5 h-5 shrink-0 text-slate-400" />
-              )}
-              <span>4 Modules</span>
+              <BookOpen className="w-5 h-5 shrink-0" />
+              <span>4 โมดูล (10 หน่วย)</span>
             </div>
-            {isModulesUnlocked ? (
-              pendingUnitsCount > 0 ? (
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${activeView === 'step' && currentStep.startsWith('level-')
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-amber-500 text-white'
-                  }`}>
-                  {completedUnitsCount}/10
-                </span>
-              ) : (
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              )
+            {pendingUnitsCount > 0 ? (
+              <span
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  activeView === 'step' && currentStep.startsWith('level-')
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-amber-500 text-white'
+                }`}
+              >
+                {completedUnitsCount}/10
+              </span>
             ) : (
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             )}
           </button>
 

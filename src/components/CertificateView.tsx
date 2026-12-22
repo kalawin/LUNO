@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import type { UserProfile, UserProgress } from '../types';
-import { loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
+import { loadModuleSJTResult, type ModuleNumber } from '../utils/moduleSjtStorage';
 import { Award, Printer, TrendingUp, BarChart3, Radar, Home, CheckCircle2, FileCheck2 } from 'lucide-react';
 import {
   Chart,

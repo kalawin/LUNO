@@ -8,7 +8,7 @@ import {
   UNIT_2_2_BLUEPRINT,
   UNIT_2_3_BLUEPRINT
 } from '../data/unit2_1_to_2_3Data';
-import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../data/moduleTestsData';
+import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../utils/moduleSjtStorage';
 import { CurriculumModal } from './CurriculumModal';
 import { showToast } from '../utils/uiFeedback';
 import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 'lucide-react';
