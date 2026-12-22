@@ -70,6 +70,6 @@ export function createAdminProfile(): UserProfile {
 }
 
 export function getAdminPreviewUrl(): string {
-  if (typeof window === 'undefined') return `https://lunolearn.netlify.app/?admin=${ADMIN_PASSCODE}`;
+  if (typeof window === 'undefined') return `https://kalawin.github.io/LUNO/?admin=${ADMIN_PASSCODE}`;
   return `${window.location.origin}${window.location.pathname}?admin=${ADMIN_PASSCODE}`;
 }

@@ -672,6 +672,7 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
   const urlStorageKey = `luno_custom_video_url_${unitId}`;
 
   const [sceneIdx, setSceneIdx] = useState(0);
+  const [lastUnitId, setLastUnitId] = useState(unitId);
   const [isPlaying, setIsPlaying] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [showUrlBox, setShowUrlBox] = useState(false);
@@ -683,15 +684,19 @@ export const InteractiveUnitVideoCard: React.FC<{ unitId: string }> = ({ unitId 
     }
   });
 
-  useEffect(() => {
+  if (lastUnitId !== unitId) {
+    setLastUnitId(unitId);
     setSceneIdx(0);
     setIsPlaying(false);
-    stopSpeakingThai();
     try {
       setCustomUrl(localStorage.getItem(`luno_custom_video_url_${unitId}`) || '');
     } catch {
       setCustomUrl('');
     }
+  }
+
+  useEffect(() => {
+    stopSpeakingThai();
   }, [unitId]);
 
   useEffect(() => {

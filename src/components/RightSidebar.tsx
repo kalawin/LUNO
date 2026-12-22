@@ -1,17 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { UserProfile, UserProgress, StepId } from '../types';
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  Edit3
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit3 } from 'lucide-react';
 
 interface RightSidebarProps {
   profile: UserProfile | null;
   progress: UserProgress;
-  onSelectUnit: (stepId: StepId) => void;
+  onSelectUnit: (stepId: StepId, unitId?: string) => void;
   onOpenSettings: () => void;
 }
+
+const TH_MONTHS = [
+  'มกราคม',
+  'กุมภาพันธ์',
+  'มีนาคม',
+  'เมษายน',
+  'พฤษภาคม',
+  'มิถุนายน',
+  'กรกฎาคม',
+  'สิงหาคม',
+  'กันยายน',
+  'ตุลาคม',
+  'พฤศจิกายน',
+  'ธันวาคม'
+];
+
+const DAY_LABELS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
 
 export const RightSidebar: React.FC<RightSidebarProps> = ({
   profile,
@@ -19,37 +32,52 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
   onSelectUnit,
   onOpenSettings
 }) => {
+  const [weekOffset, setWeekOffset] = useState(0);
   const completedUnits = progress.completedUnits || [];
 
   const tasks = [
-    { id: '1.1', level: 'level-1' as StepId, title: 'แผนสื่อสาร 4 ช่อง', category: 'Module 1' },
-    { id: '1.2', level: 'level-1' as StepId, title: 'สร้างเครือข่ายพันธมิตร', category: 'Module 1' },
-    { id: '1.3', level: 'level-1' as StepId, title: 'ภาพลักษณ์ & PDPA', category: 'Module 1' },
-    { id: '2.1', level: 'level-2' as StepId, title: 'โค้ชชิ่งครู 3 ครั้ง', category: 'Module 2' },
-    { id: '2.2', level: 'level-2' as StepId, title: 'จัดสภาพแวดล้อม Quick Wins', category: 'Module 2' },
-    { id: '2.3', level: 'level-2' as StepId, title: 'วัดและประเมินผลดิจิทัล', category: 'Module 2' },
-    { id: '3.1', level: 'level-3' as StepId, title: 'ผู้นำต้นแบบ 1 วัน', category: 'Module 3' },
-    { id: '3.2', level: 'level-3' as StepId, title: 'ทำงานร่วมกันด้วย Cloud', category: 'Module 3' },
-    { id: '4.1', level: 'level-4' as StepId, title: 'สร้างวิสัยทัศน์ดิจิทัล', category: 'Module 4' },
-    { id: '4.2', level: 'level-4' as StepId, title: 'เจตคติเชิงบวก (TAM)', category: 'Module 4' },
+    { id: '1.1', level: 'level-1' as StepId, title: 'แผนสื่อสาร 4 ช่อง', category: 'โมดูล 1' },
+    { id: '1.2', level: 'level-1' as StepId, title: 'สร้างเครือข่ายพันธมิตร', category: 'โมดูล 1' },
+    { id: '1.3', level: 'level-1' as StepId, title: 'ภาพลักษณ์ & PDPA', category: 'โมดูล 1' },
+    { id: '2.1', level: 'level-2' as StepId, title: 'โค้ชครูด้วยเทคโนโลยี', category: 'โมดูล 2' },
+    { id: '2.2', level: 'level-2' as StepId, title: 'สภาพแวดล้อมดิจิทัล', category: 'โมดูล 2' },
+    { id: '2.3', level: 'level-2' as StepId, title: 'วัดและประเมินผลดิจิทัล', category: 'โมดูล 2' },
+    { id: '3.1', level: 'level-3' as StepId, title: 'ผู้นำต้นแบบ & AI', category: 'โมดูล 3' },
+    { id: '3.2', level: 'level-3' as StepId, title: 'ทำงานร่วมกัน & PLC', category: 'โมดูล 3' },
+    { id: '4.1', level: 'level-4' as StepId, title: 'สร้างวิสัยทัศน์ดิจิทัล', category: 'โมดูล 4' },
+    { id: '4.2', level: 'level-4' as StepId, title: 'เจตคติเชิงบวก (TAM)', category: 'โมดูล 4' }
   ];
 
-  const now = new Date();
-  const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const currentDayIndex = (now.getDay() + 6) % 7; // จันทร์=0 ... อาทิตย์=6
-  const currentDayNumber = now.getDate();
-  const monthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  // คำนวณปฏิทินรายสัปดาห์อย่างถูกต้องด้วย Date จริง (ไม่แสดงวันที่เกินสิ้นเดือน)
+  const today = new Date();
+  const mondayDiff = (today.getDay() + 6) % 7;
+  const weekDates = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - mondayDiff + weekOffset * 7 + i
+    );
+    const isToday =
+      d.getFullYear() === today.getFullYear() &&
+      d.getMonth() === today.getMonth() &&
+      d.getDate() === today.getDate();
+    return { dateObj: d, dayNum: d.getDate(), isToday };
+  });
+
+  const displayAnchor = weekDates[3].dateObj;
+  const thaiMonthYear = `${TH_MONTHS[displayAnchor.getMonth()]} ${displayAnchor.getFullYear() + 543}`;
 
   return (
     <aside className="w-80 bg-white border-l border-slate-100 flex flex-col p-6 shrink-0 h-full overflow-y-auto space-y-6 select-none">
       {/* Profile Header */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-extrabold text-lg text-slate-900">Profile</h2>
+          <h2 className="font-extrabold text-lg text-slate-900">โปรไฟล์ผู้บริหาร</h2>
           <button
             type="button"
             onClick={onOpenSettings}
-            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition"
+            title="ตั้งค่าระบบ"
+            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition cursor-pointer"
           >
             <Edit3 className="w-4 h-4" />
           </button>
@@ -72,9 +100,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
             <div className="font-bold text-base text-slate-900 leading-snug">
               {profile?.name || 'ผู้บริหารสถานศึกษา'}
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              ผู้อำนวยการสถานศึกษา
-            </div>
+            <div className="text-xs text-slate-500 mt-0.5">ผู้บริหารสถานศึกษา</div>
             <div className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full inline-block mt-1.5">
               {profile?.school || 'โรงเรียนขนาดเล็ก'}
             </div>
@@ -82,51 +108,61 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
         </div>
       </div>
 
-      {/* Mini Calendar Widget (Dark Teal Card from sample image) */}
+      {/* Mini Calendar Widget (คำนวณวันถูกต้อง + เลื่อนสัปดาห์ได้จริง) */}
       <div className="bg-[#183945] text-white rounded-3xl p-5 shadow-lg shadow-teal-950/10 space-y-3">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-          <button type="button" className="p-1 hover:text-white transition">
+        <div className="flex items-center justify-between text-xs font-bold text-slate-200">
+          <button
+            type="button"
+            onClick={() => setWeekOffset(prev => prev - 1)}
+            aria-label="สัปดาห์ก่อนหน้า"
+            className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition cursor-pointer"
+          >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span>{monthName}</span>
-          <button type="button" className="p-1 hover:text-white transition">
+          <button
+            type="button"
+            onClick={() => setWeekOffset(0)}
+            title="กลับไปยังสัปดาห์ปัจจุบัน"
+            className="hover:text-[#d2f34c] transition cursor-pointer"
+          >
+            {thaiMonthYear}
+          </button>
+          <button
+            type="button"
+            onClick={() => setWeekOffset(prev => prev + 1)}
+            aria-label="สัปดาห์ถัดไป"
+            className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition cursor-pointer"
+          >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Day Name Headers */}
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
-          {dayNames.map((d, i) => (
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-300">
+          {DAY_LABELS.map((d, i) => (
             <div key={i}>{d}</div>
           ))}
         </div>
 
-        {/* Days Row */}
         <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold">
-          {dayNames.map((_, i) => {
-            const isToday = i === currentDayIndex;
-            const diff = i - currentDayIndex;
-            const dayNum = currentDayNumber + diff;
-            return (
-              <div
-                key={i}
-                className={`py-1.5 rounded-full flex items-center justify-center ${
-                  isToday
-                    ? 'bg-[#d2f34c] text-slate-900 font-extrabold shadow-sm'
-                    : 'text-slate-300 hover:bg-white/10'
-                }`}
-              >
-                {dayNum > 0 ? dayNum : ''}
-              </div>
-            );
-          })}
+          {weekDates.map((item, i) => (
+            <div
+              key={i}
+              className={`py-1.5 rounded-full flex items-center justify-center ${
+                item.isToday
+                  ? 'bg-[#d2f34c] text-slate-900 font-extrabold shadow-sm'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              {item.dayNum}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Task List (10 Units from 4 Modules) */}
+      {/* Task List (10 หน่วย — คลิกแล้วเปิดตรงไปยังหน่วยนั้น) */}
       <div className="space-y-3 flex-1">
         <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-base text-slate-900">Task List (10 ภารกิจ)</h3>
+          <h3 className="font-extrabold text-base text-slate-900">รายการภารกิจ (10 หน่วย)</h3>
           <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
             {completedUnits.length}/10 เสร็จแล้ว
           </span>
@@ -139,7 +175,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => onSelectUnit(t.level)}
+                onClick={() => onSelectUnit(t.level, t.id)}
                 className={`w-full flex items-center justify-between p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                   isDone
                     ? 'bg-slate-50/80 border-slate-200 text-slate-700'
@@ -157,7 +193,11 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                     )}
                   </div>
                   <div>
-                    <div className={`font-semibold line-clamp-1 ${isDone ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                    <div
+                      className={`font-semibold line-clamp-1 ${
+                        isDone ? 'line-through text-slate-400' : 'text-slate-800'
+                      }`}
+                    >
                       {t.title}
                     </div>
                     <div className="text-[10px] text-slate-400 font-medium">
@@ -166,8 +206,8 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                   </div>
                 </div>
 
-                <span className="text-[10px] text-slate-400">
-                  {isDone ? 'สำเร็จ' : 'เริ่ม'}
+                <span className="text-[10px] font-bold text-teal-700 shrink-0">
+                  {isDone ? 'ดูงาน' : 'เริ่ม'}
                 </span>
               </button>
             );

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { UserProfile, UnitSubmission } from '../types';
+import type { UserProfile, UserProgress, UnitSubmission } from '../types';
 import { ApiService } from '../services/api';
 import { UnifiedUnitInteractive } from './UnifiedUnitInteractive';
 import { ModuleSJTTestView } from './ModuleSJTTestView';
@@ -11,6 +11,7 @@ import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 
 interface Props {
   onPassLevel: () => void;
   onBackToDashboard?: () => void;
+  onProgressChange?: (nextProgress: UserProgress) => void;
   adminUnlocked?: boolean;
   initialTab?: string;
 }
@@ -21,6 +22,7 @@ const VALID_MOD4_TABS: Mod4Tab[] = ['pretest', '4.1', '4.2', 'posttest'];
 export const Level4Interactive: React.FC<Props> = ({
   onPassLevel,
   onBackToDashboard,
+  onProgressChange,
   adminUnlocked = false,
   initialTab
 }) => {
@@ -54,27 +56,30 @@ export const Level4Interactive: React.FC<Props> = ({
   });
 
   const handleUnitSubmit = (sub: UnitSubmission) => {
-    const updatedProg = ApiService.saveUnitSubmission(sub);
+    let updatedProg = ApiService.saveUnitSubmission(sub);
     setSubmissions(updatedProg.unitSubmissions || {});
 
     const visionText =
       sub.formData?.['วิสัยทัศน์ดิจิทัล_1ถึง2ประโยค_เน้นผู้เรียนและบริบท'] ||
       sub.formData?.['วิสัยทัศน์ดิจิทัล'];
     if (sub.unitId === '4.1' && visionText) {
-      ApiService.saveLocalProgress({ visionStatement: String(visionText) });
+      updatedProg = ApiService.saveLocalProgress({ visionStatement: String(visionText) });
     }
 
     const completedUnits = updatedProg.completedUnits || [];
-    if (completedUnits.includes('4.1') && completedUnits.includes('4.2')) {
-      ApiService.completeStep('level-4', 'evaluation');
+    if (completedUnits.includes('4.1') && completedUnits.includes('4.2') && sjtResult.postSubmitted) {
+      updatedProg = ApiService.completeStep('level-4', 'evaluation');
     }
+    onProgressChange?.(updatedProg);
   };
 
   const handleSjtComplete = (nextRes: ModuleSJTStoredResult) => {
     setSjtResult(nextRes);
+    let updatedProg = ApiService.getLocalProgress();
     if (nextRes.postSubmitted && allUnitsDone) {
-      ApiService.completeStep('level-4', 'evaluation');
+      updatedProg = ApiService.completeStep('level-4', 'evaluation');
     }
+    onProgressChange?.(updatedProg);
   };
 
   const navItems: {

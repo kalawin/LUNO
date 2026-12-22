@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { UserProfile, UnitSubmission } from '../types';
+import type { UserProfile, UserProgress, UnitSubmission } from '../types';
 import { ApiService } from '../services/api';
 import { UnifiedUnitInteractive } from './UnifiedUnitInteractive';
 import { ModuleSJTTestView } from './ModuleSJTTestView';
@@ -15,6 +15,7 @@ import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 
 interface Props {
   onPassLevel: () => void;
   onBackToDashboard?: () => void;
+  onProgressChange?: (nextProgress: UserProgress) => void;
   adminUnlocked?: boolean;
   initialTab?: string;
 }
@@ -25,6 +26,7 @@ const VALID_MOD2_TABS: Mod2Tab[] = ['pretest', '2.1', '2.2', '2.3', 'posttest'];
 export const Level2Interactive: React.FC<Props> = ({
   onPassLevel,
   onBackToDashboard,
+  onProgressChange,
   adminUnlocked = false,
   initialTab
 }) => {
@@ -60,20 +62,25 @@ export const Level2Interactive: React.FC<Props> = ({
   });
 
   const handleUnitSubmit = (sub: UnitSubmission) => {
-    const updatedProg = ApiService.saveUnitSubmission(sub);
+    let updatedProg = ApiService.saveUnitSubmission(sub);
     setSubmissions(updatedProg.unitSubmissions || {});
 
     const completedUnits = updatedProg.completedUnits || [];
-    if (completedUnits.includes('2.1') && completedUnits.includes('2.2') && completedUnits.includes('2.3')) {
-      ApiService.completeStep('level-2', 'level-3');
+    const hasAllUnits =
+      completedUnits.includes('2.1') && completedUnits.includes('2.2') && completedUnits.includes('2.3');
+    if (hasAllUnits && sjtResult.postSubmitted) {
+      updatedProg = ApiService.completeStep('level-2', 'level-3');
     }
+    onProgressChange?.(updatedProg);
   };
 
   const handleSjtComplete = (nextRes: ModuleSJTStoredResult) => {
     setSjtResult(nextRes);
+    let updatedProg = ApiService.getLocalProgress();
     if (nextRes.postSubmitted && allUnitsDone) {
-      ApiService.completeStep('level-2', 'level-3');
+      updatedProg = ApiService.completeStep('level-2', 'level-3');
     }
+    onProgressChange?.(updatedProg);
   };
 
   const navItems: {

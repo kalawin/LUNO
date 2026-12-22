@@ -1,5 +1,6 @@
 import type { UserProfile, UserProgress, StepId, UnitSubmission } from '../types';
 import { isAdminModeActive } from '../utils/adminMode';
+import { loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
 
 // URL ของ Google Apps Script Web App ที่เชื่อมต่อกับ Google Sheet ใหม่ของ Luno
 const DEFAULT_GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxFx_OGc4YO8XFu-KVh0toM4Lse0pwcCttTeEXTwc3XbF11DljJ8NrbqHiDZxo3KxUM/exec"; 
@@ -177,6 +178,84 @@ export class ApiService {
     this.syncProgressToCloud(currentProg);
   }
 
+  // รวมผลแบบวัด SJT ประจำ 4 โมดูล (เต็ม 24 คะแนน) สำหรับเก็บข้อมูลวิจัยและตรวจสอบการปลดล็อก
+  static getAggregatedModuleSJTScores(userKey?: string): {
+    preTotal: number;
+    postTotal: number;
+    postSubmittedByModule: Record<ModuleNumber, boolean>;
+  } {
+    const profile = this.getLocalProfile();
+    const resolvedKey = userKey || profile?.id || profile?.name || 'guest';
+    let preTotal = 0;
+    let postTotal = 0;
+    const postSubmittedByModule: Record<ModuleNumber, boolean> = {
+      1: false,
+      2: false,
+      3: false,
+      4: false
+    };
+
+    ([1, 2, 3, 4] as ModuleNumber[]).forEach(m => {
+      const res = loadModuleSJTResult(resolvedKey, m);
+      if (res.preSubmitted) preTotal += res.preScore;
+      if (res.postSubmitted) postTotal += res.postScore;
+      postSubmittedByModule[m] = res.postSubmitted;
+    });
+
+    return { preTotal, postTotal, postSubmittedByModule };
+  }
+
+  // ส่งคะแนนแบบวัดก่อน–หลังเรียนประจำโมดูล (SJT 6 ข้อ × 4 โมดูล = 24 คะแนน) ขึ้น Google Sheets
+  static async submitModuleSJTScore(params: {
+    moduleNumber: ModuleNumber;
+    mode: 'pre' | 'post';
+    formCode: 'A' | 'B';
+    score: number;
+    totalQuestions: number;
+    preScoreForModule: number;
+    answers: Record<number, string>;
+    userKey: string;
+  }): Promise<void> {
+    const profile = this.getLocalProfile();
+    const agg = this.getAggregatedModuleSJTScores(params.userKey);
+
+    this.saveLocalProgress({
+      preTestScore: agg.preTotal,
+      postTestScore: agg.postTotal
+    });
+
+    const formLabel = params.formCode === 'A' ? 'ก' : 'ข';
+    const modeThai = params.mode === 'pre' ? 'ก่อนเรียน (Pre-test)' : 'หลังเรียน (Post-test)';
+    const modDiff = params.mode === 'post' ? params.score - params.preScoreForModule : null;
+
+    await this.sendTelemetry({
+      กิจกรรมล่าสุด: `ส่งแบบวัด${modeThai} โมดูล ${params.moduleNumber} (ฉบับ ${formLabel})`,
+      โมดูล: `Module ${params.moduleNumber}`,
+      คะแนนโมดูลนี้: `${params.score}/${params.totalQuestions}`,
+      คะแนนก่อนเรียน: agg.preTotal,
+      คะแนนหลังเรียน: agg.postTotal,
+      อัตราพัฒนาการ:
+        modDiff !== null
+          ? `โมดูล ${params.moduleNumber}: ${modDiff >= 0 ? '+' : ''}${modDiff} | รวม: ${agg.postTotal - agg.preTotal >= 0 ? '+' : ''}${agg.postTotal - agg.preTotal}`
+          : '-'
+    });
+
+    const gasUrl = this.getGasUrl();
+    if (!gasUrl || !profile) return;
+
+    try {
+      await this.sendToGas('submitQuiz', {
+        user_id: profile.id,
+        name: profile.name,
+        quiz_type: `m${params.moduleNumber}_${params.mode}_${params.formCode}`,
+        score: params.score,
+        answers: params.answers
+      });
+    } catch (err) {
+      console.warn('Submit module SJT score to Sheet failed:', err);
+    }
+  }
+
   static async submitQuizScores(quizType: 'pre' | 'post', score: number, answers: Record<number, number>): Promise<void> {
     const profile = this.getLocalProfile();
     if (!profile) return;
@@ -229,7 +308,14 @@ export class ApiService {
     const compDate = current.completionDate || `${today.getDate()} ${thMonths[today.getMonth()]} ${today.getFullYear() + 543}`;
     const totalAvg = ((averages.propriety + averages.feasibility + averages.utility) / 3).toFixed(2);
 
+    const agg = this.getAggregatedModuleSJTScores(profile.id || profile.name);
+    const finalPre = agg.preTotal > 0 ? agg.preTotal : (current.preTestScore || 0);
+    const finalPost = agg.postTotal > 0 ? agg.postTotal : (current.postTestScore || 0);
+    const finalDiff = finalPost - finalPre;
+
     this.saveLocalProgress({
+      preTestScore: finalPre,
+      postTestScore: finalPost,
       evaluationAnswers: details,
       evaluationComments: comments,
       certCode: certCode,
@@ -244,9 +330,9 @@ export class ApiService {
 
     await this.sendTelemetry({
       กิจกรรมล่าสุด: "สำเร็จโปรแกรม Luno สมบูรณ์",
-      คะแนนก่อนเรียน: current.preTestScore || 0,
-      คะแนนหลังเรียน: current.postTestScore || 0,
-      อัตราพัฒนาการ: `${(current.postTestScore || 0) - (current.preTestScore || 0) >= 0 ? '+' : ''}${(current.postTestScore || 0) - (current.preTestScore || 0)}`,
+      คะแนนก่อนเรียน: finalPre,
+      คะแนนหลังเรียน: finalPost,
+      อัตราพัฒนาการ: `${finalDiff >= 0 ? '+' : ''}${finalDiff}`,
       สถานะด่าน1: "ผ่านสมบูรณ์",
       สถานะด่าน2: "ผ่านสมบูรณ์",
       สถานะด่าน3: "ผ่านสมบูรณ์",

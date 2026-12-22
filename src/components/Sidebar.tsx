@@ -1,5 +1,6 @@
 import React from 'react';
 import type { StepId, UserProgress } from '../types';
+import { ApiService } from '../services/api';
 import {
   LayoutGrid,
   BookOpen,
@@ -40,10 +41,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const completedUnitsCount = completedUnits.length;
   const pendingUnitsCount = Math.max(0, 10 - completedUnitsCount);
 
-  // ตรวจสอบสิทธิ์แต่ละเมนู (แต่ละหน่วยมีแบบวัดก่อน–หลังเรียนแยกในตัวแล้ว จึงเปิดให้เข้า 4 Modules ได้ทันที)
+  // ตรวจสอบสิทธิ์แต่ละเมนู (แต่ละโมดูลมีแบบวัดก่อน–หลังเรียนแยกในตัว)
   const isModulesUnlocked = true;
   const isAllModulesDone = completedUnitsCount >= 10;
-  const isPostTestDone = adminUnlocked || isAllModulesDone || completedSteps.includes('post-test');
+  const aggSjt = ApiService.getAggregatedModuleSJTScores();
+  const isAllFourPostTestsDone =
+    aggSjt.postSubmittedByModule[1] &&
+    aggSjt.postSubmittedByModule[2] &&
+    aggSjt.postSubmittedByModule[3] &&
+    aggSjt.postSubmittedByModule[4];
+  const isPostTestDone =
+    adminUnlocked || (isAllModulesDone && isAllFourPostTestsDone) || completedSteps.includes('level-4') || completedSteps.includes('post-test');
   const isEvaluationDone = adminUnlocked || completedSteps.includes('evaluation');
 
   return (
@@ -153,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => {
               if (!isPostTestDone) {
-                alert('🔒 แบบประเมินจะปลดล็อกหลังจากทำแบบทดสอบหลังเรียน (Post-test) เสร็จสิ้น');
+                alert('🔒 แบบประเมินจะปลดล็อกเมื่อทำครบทั้ง 10 หน่วย และทำแบบวัดหลังเรียนครบทั้ง 4 โมดูลครับ');
                 return;
               }
               onNavigate('evaluation');

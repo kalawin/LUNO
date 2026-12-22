@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import type { UserProgress, StepId, UserProfile } from '../types';
-import { 
-  Search, 
-  Bell, 
-  BookOpen, 
-  Clock, 
-  Award, 
+import { ApiService } from '../services/api';
+import {
+  Search,
+  BookOpen,
+  Award,
   ArrowRight,
-  ChevronDown,
   Lock,
-  CheckCircle2
+  CheckCircle2,
+  BarChart2
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CurriculumModal } from './CurriculumModal';
@@ -46,11 +45,12 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
   const m3Pct = Math.round((m3Done / 2) * 100);
   const m4Pct = Math.round((m4Done / 2) * 100);
 
-  // ตรวจสอบเงื่อนไขการปลดล็อกแต่ละ Module (เข้าเรียนและทำแบบวัดก่อน-หลังเรียนประจำหน่วยได้ทันทีตั้งแต่ Module 1)
+  // ตรวจสอบเงื่อนไขการปลดล็อกแต่ละ Module (ต้องส่งครบทุกหน่วย + แบบวัดหลังเรียนของโมดูลก่อนหน้า)
+  const aggSjt = ApiService.getAggregatedModuleSJTScores(profile?.id || profile?.name);
   const isM1Unlocked = true;
-  const isM2Unlocked = adminUnlocked || m1Done === 3;
-  const isM3Unlocked = adminUnlocked || (isM2Unlocked && m2Done === 3);
-  const isM4Unlocked = adminUnlocked || (isM3Unlocked && m3Done === 2);
+  const isM2Unlocked = adminUnlocked || (m1Done === 3 && aggSjt.postSubmittedByModule[1]);
+  const isM3Unlocked = adminUnlocked || (isM2Unlocked && m2Done === 3 && aggSjt.postSubmittedByModule[2]);
+  const isM4Unlocked = adminUnlocked || (isM3Unlocked && m3Done === 2 && aggSjt.postSubmittedByModule[3]);
 
   const modules = [
     {
@@ -83,7 +83,7 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
       doneCount: m2Done,
       totalCount: 3,
       isUnlocked: isM2Unlocked,
-      lockMsg: 'ปลดล็อกเมื่อผ่าน Module 1 ครบทั้ง 3 หน่วย'
+      lockMsg: 'ปลดล็อกเมื่อผ่าน Module 1 ครบ 3 หน่วย + ทำแบบวัดหลังเรียน'
     },
     {
       id: 'level-3' as StepId,
@@ -99,7 +99,7 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
       doneCount: m3Done,
       totalCount: 2,
       isUnlocked: isM3Unlocked,
-      lockMsg: 'ปลดล็อกเมื่อผ่าน Module 2 ครบทั้ง 3 หน่วย'
+      lockMsg: 'ปลดล็อกเมื่อผ่าน Module 2 ครบ 3 หน่วย + ทำแบบวัดหลังเรียน'
     },
     {
       id: 'level-4' as StepId,
@@ -115,7 +115,7 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
       doneCount: m4Done,
       totalCount: 2,
       isUnlocked: isM4Unlocked,
-      lockMsg: 'ปลดล็อกเมื่อผ่าน Module 3 ครบทั้ง 2 หน่วย'
+      lockMsg: 'ปลดล็อกเมื่อผ่าน Module 3 ครบ 2 หน่วย + ทำแบบวัดหลังเรียน'
     }
   ];
 
@@ -138,14 +138,14 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Hello {profile?.firstname || profile?.name?.split(' ')[0] || 'Leader'}!
+            สวัสดี {profile?.firstname || profile?.name?.split(' ')[0] || 'ผู้บริหาร'}!
           </h1>
-          <p className="text-sm text-slate-400 font-medium mt-0.5">
-            Let's learn something new today! (ยินดีต้อนรับสู่โปรแกรม LUNO)
+          <p className="text-sm text-slate-500 font-medium mt-0.5">
+            ยินดีต้อนรับสู่โปรแกรมพัฒนาภาวะผู้นำดิจิทัลสำหรับผู้บริหารสถานศึกษาขนาดเล็ก (LUNO)
           </p>
         </div>
 
-        {/* Search & Notification Bar */}
+        {/* Search Bar */}
         <div className="flex items-center gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -153,87 +153,79 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search from courses..."
-              className="pl-9 pr-4 py-2 bg-slate-50 border border-slate-200/80 rounded-2xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 w-52 sm:w-64 transition"
+              placeholder="ค้นหาโมดูลหรือหัวข้อเรียน..."
+              className="pl-9 pr-4 py-2 bg-slate-50 border border-slate-200/80 rounded-2xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 w-56 sm:w-64 transition"
             />
           </div>
-
-          <button
-            type="button"
-            className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition relative"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="w-2 h-2 rounded-full bg-rose-500 absolute top-2.5 right-2.5" />
-          </button>
         </div>
       </div>
 
       {/* Top 3 Pastel Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Lessons / Units (Pastel Purple) */}
+        {/* Card 1: Units Progress */}
         <div className="bg-[#eef0ff] border border-[#dcdfff] rounded-3xl p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-white shadow-xs flex items-center justify-center text-indigo-600">
               <BookOpen className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
-                Lessons (หน่วย)
+              <div className="text-xs font-bold text-indigo-900">
+                ความก้าวหน้าหน่วยเรียน
               </div>
               <div className="text-2xl font-black text-slate-900 mt-0.5">
-                {completedCount} <span className="text-xs font-semibold text-slate-400">/ 10 หน่วย</span>
+                {completedCount} <span className="text-xs font-semibold text-slate-500">/ 10 หน่วย</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Card 2: Hours Spent (Pastel Sky) */}
+        {/* Card 2: 4-Module SJT Scores */}
         <div className="bg-[#e6f6fe] border border-[#c8edf9] rounded-3xl p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-white shadow-xs flex items-center justify-center text-sky-600">
-              <Clock className="w-6 h-6" />
+              <BarChart2 className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xs font-bold text-sky-900 uppercase tracking-wider">
-                Hours (เวลาสะสม)
+              <div className="text-xs font-bold text-sky-900">
+                แบบวัด 4 โมดูล (24 ข้อ)
               </div>
-              <div className="text-2xl font-black text-slate-900 mt-0.5">
-                11.7 <span className="text-xs font-semibold text-slate-400">ชม. รวม 4 โมดูล</span>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                {aggSjt.preTotal} <span className="text-xs font-semibold text-slate-400">→</span> {aggSjt.postTotal}
+                <span className="text-xs font-semibold text-slate-500"> / 24</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Card 3: Certificates / Progress (Pastel Pink) */}
+        {/* Card 3: Overall Progress */}
         <div className="bg-[#fceef5] border border-[#fad7e8] rounded-3xl p-5 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-white shadow-xs flex items-center justify-center text-pink-600">
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xs font-bold text-pink-900 uppercase tracking-wider">
-                Certificates (วุฒิบัตร)
+              <div className="text-xs font-bold text-pink-900">
+                ความสำเร็จหลักสูตร
               </div>
               <div className="text-2xl font-black text-slate-900 mt-0.5">
-                {overallPercent}% <span className="text-xs font-semibold text-slate-400">เสร็จสมบูรณ์</span>
+                {overallPercent}% <span className="text-xs font-semibold text-slate-500">เสร็จสมบูรณ์</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Middle Analytics Row: Hours Spent Chart & Performance Speedometer */}
+      {/* Middle Analytics Row */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
-        {/* Hours Spent / Modules Bar Chart (3 Cols) */}
+        {/* Modules Bar Chart (3 Cols) */}
         <div className="md:col-span-3 bg-white border border-slate-100 rounded-3xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-base text-slate-900">
-              Hours Spent (ความก้าวหน้า 4 โมดูล)
+              ความก้าวหน้าแยกตาม 4 โมดูล
             </h3>
-            <div className="flex items-center gap-1 px-3 py-1 bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 rounded-xl cursor-pointer">
-              <span>รายโมดูล</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </div>
+            <span className="px-3 py-1 bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600 rounded-xl">
+              คิดเป็นร้อยละรายโมดูล
+            </span>
           </div>
 
           {/* Bar Chart Visualization */}
@@ -292,7 +284,7 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
         <div className="md:col-span-2 bg-white border border-slate-100 rounded-3xl p-6 shadow-xs flex flex-col justify-between items-center text-center">
           <div className="w-full text-left">
             <h3 className="font-extrabold text-base text-slate-900">
-              Performance (สมรรถนะดิจิทัล)
+              ระดับสมรรถนะดิจิทัลรวม
             </h3>
           </div>
 
@@ -331,38 +323,38 @@ export const DashboardFlow: React.FC<DashboardFlowProps> = ({ progress, profile,
           </div>
 
           <div>
-            <div className="text-xs font-semibold text-slate-400">
-              Your Point: <strong className="text-slate-900 text-sm">{(overallPercent * 0.1).toFixed(2)} / 10</strong>
+            <div className="text-xs font-semibold text-slate-500">
+              ดัชนีความสำเร็จ: <strong className="text-slate-900 text-sm">{(overallPercent * 0.1).toFixed(1)} / 10</strong>
             </div>
             <div className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full inline-block mt-1">
-              {overallPercent >= 80 ? 'ระดับดีเยี่ยม (Excellence)' : overallPercent >= 50 ? 'ระดับปานกลาง (Developing)' : 'กำลังพัฒนา (In Progress)'}
+              {overallPercent >= 80 ? 'ระดับดีเยี่ยม' : overallPercent >= 50 ? 'ระดับปานกลาง' : 'กำลังพัฒนา'}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Section: Courses (Ongoing & Completed Tabs) */}
+      {/* Bottom Section: Courses (All & Completed Tabs) */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-extrabold text-xl text-slate-900">Courses (หลักสูตร 4 Modules)</h2>
+          <h2 className="font-extrabold text-xl text-slate-900">หลักสูตร 4 โมดูล (10 หน่วยการเรียนรู้)</h2>
           <div className="bg-slate-50 p-1 rounded-xl border border-slate-200/80 flex items-center gap-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => setCourseFilter('ongoing')}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 courseFilter === 'ongoing' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-400 hover:text-slate-700'
               }`}
             >
-              Ongoing
+              ทั้งหมด
             </button>
             <button
               type="button"
               onClick={() => setCourseFilter('completed')}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 courseFilter === 'completed' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-400 hover:text-slate-700'
               }`}
             >
-              Completed
+              เสร็จสมบูรณ์
             </button>
           </div>
         </div>

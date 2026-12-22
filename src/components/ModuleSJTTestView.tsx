@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -22,6 +22,7 @@ import {
 import { SCHOOL_CHANNELS_TABLE, QUIZ_SCHOOL_CONTEXT } from '../data/unit1_1Data';
 import { VoiceNarratorButton } from './UnitRichMediaPanel';
 import { SoundService } from '../services/audio';
+import { ApiService } from '../services/api';
 
 interface ModuleSJTTestViewProps {
   moduleNumber: ModuleNumber;
@@ -70,6 +71,8 @@ export const ModuleSJTTestView: React.FC<ModuleSJTTestViewProps> = ({
   const config = MODULE_SJT_TESTS[moduleNumber];
   const theme = ACCENT_MAP[config.accent];
 
+  const propKey = `${userKey}-${moduleNumber}-${mode}`;
+  const [lastPropKey, setLastPropKey] = useState(propKey);
   const [stored, setStored] = useState<ModuleSJTStoredResult>(() =>
     loadModuleSJTResult(userKey, moduleNumber)
   );
@@ -79,13 +82,14 @@ export const ModuleSJTTestView: React.FC<ModuleSJTTestViewProps> = ({
   const [answerKeyTab, setAnswerKeyTab] = useState<'mine' | 'parallel'>('mine');
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  if (lastPropKey !== propKey) {
+    setLastPropKey(propKey);
     setStored(loadModuleSJTResult(userKey, moduleNumber));
     setCurrentIdx(0);
     setShowChannelRef(false);
     setShowAnswerKey(false);
     setWarningMsg(null);
-  }, [userKey, moduleNumber, mode]);
+  }
 
   const formCode: 'A' | 'B' =
     mode === 'pre'
@@ -133,6 +137,16 @@ export const ModuleSJTTestView: React.FC<ModuleSJTTestViewProps> = ({
 
     setStored(nextStored);
     saveModuleSJTResult(userKey, moduleNumber, nextStored);
+    void ApiService.submitModuleSJTScore({
+      moduleNumber,
+      mode,
+      formCode,
+      score,
+      totalQuestions,
+      preScoreForModule: nextStored.preScore,
+      answers,
+      userKey
+    });
     setWarningMsg(null);
     SoundService.playSuccess();
     onComplete(nextStored);

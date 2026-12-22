@@ -1,15 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import type { UserProfile, UserProgress, StepId } from './types';
 import { ApiService } from './services/api';
 import { LoginScreen } from './components/LoginScreen';
 import { DashboardFlow } from './components/DashboardFlow';
-import { QuizView } from './components/QuizView';
-import { Level1Interactive } from './components/Level1Interactive';
-import { Level2Interactive } from './components/Level2Interactive';
-import { Level3Interactive } from './components/Level3Interactive';
-import { Level4Interactive } from './components/Level4Interactive';
-import { EvaluationView } from './components/EvaluationView';
-import { CertificateView } from './components/CertificateView';
 import { SettingsModal } from './components/SettingsModal';
 import { CurriculumModal } from './components/CurriculumModal';
 import { Sidebar } from './components/Sidebar';
@@ -22,6 +15,15 @@ import {
   createAdminProfile
 } from './utils/adminMode';
 import { Menu, X, ArrowLeft, User as UserIcon } from 'lucide-react';
+
+// แยกโหลดโมดูลขนาดใหญ่และ Chart.js ตามหน้าที่เปิดจริง (Code-Splitting เพื่อลดขนาดหน้าแรก)
+const QuizView = lazy(() => import('./components/QuizView').then(m => ({ default: m.QuizView })));
+const Level1Interactive = lazy(() => import('./components/Level1Interactive').then(m => ({ default: m.Level1Interactive })));
+const Level2Interactive = lazy(() => import('./components/Level2Interactive').then(m => ({ default: m.Level2Interactive })));
+const Level3Interactive = lazy(() => import('./components/Level3Interactive').then(m => ({ default: m.Level3Interactive })));
+const Level4Interactive = lazy(() => import('./components/Level4Interactive').then(m => ({ default: m.Level4Interactive })));
+const EvaluationView = lazy(() => import('./components/EvaluationView').then(m => ({ default: m.EvaluationView })));
+const CertificateView = lazy(() => import('./components/CertificateView').then(m => ({ default: m.CertificateView })));
 
 export function App() {
   const [adminMode, setAdminMode] = useState<boolean>(() => detectAndEnableAdminFromUrl());
@@ -72,13 +74,6 @@ export function App() {
     setProgress(prev => ({ ...prev, currentStep: step }));
     setActiveView('step');
   };
-
-  useEffect(() => {
-    if (profile) {
-      const savedProg = ApiService.getLocalProgress();
-      setProgress(savedProg);
-    }
-  }, [profile]);
 
   // เข้าสู่ระบบ (รีเซ็ตความก้าวหน้าและประวัติเก่าให้เริ่มใหม่ 0% เสมอ)
   const handleLogin = (newProfile: UserProfile) => {
@@ -193,14 +188,16 @@ export function App() {
     setActiveView('step');
   };
 
-  // ตรวจสอบสิทธิ์การเข้าถึงแต่ละด่านแบบขั้นบันได (Linear Progressive Guard)
+  // ตรวจสอบสิทธิ์การเข้าถึงแต่ละด่านแบบขั้นบันได (ต้องครบทั้งหน่วยย่อย + แบบวัดหลังเรียนประจำโมดูล)
   const isStepAccessible = (targetStep: StepId, currentProgress: UserProgress): boolean => {
     if (effectiveAdminUnlocked) return true;
     const completedSteps = currentProgress.completedSteps || [];
     const completedUnits = currentProgress.completedUnits || [];
-    const allTenUnitsDone = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2'].every(u =>
-      completedUnits.includes(u)
-    );
+    const aggSjt = ApiService.getAggregatedModuleSJTScores(profile?.id || profile?.name);
+    const m1Ready = ['1.1', '1.2', '1.3'].every(u => completedUnits.includes(u)) && aggSjt.postSubmittedByModule[1];
+    const m2Ready = m1Ready && ['2.1', '2.2', '2.3'].every(u => completedUnits.includes(u)) && aggSjt.postSubmittedByModule[2];
+    const m3Ready = m2Ready && ['3.1', '3.2'].every(u => completedUnits.includes(u)) && aggSjt.postSubmittedByModule[3];
+    const m4Ready = m3Ready && ['4.1', '4.2'].every(u => completedUnits.includes(u)) && aggSjt.postSubmittedByModule[4];
 
     switch (targetStep) {
       case 'login':
@@ -208,14 +205,14 @@ export function App() {
       case 'level-1':
         return true;
       case 'level-2':
-        return ['1.1', '1.2', '1.3'].every(u => completedUnits.includes(u));
+        return m1Ready || completedSteps.includes('level-1');
       case 'level-3':
-        return ['2.1', '2.2', '2.3'].every(u => completedUnits.includes(u));
+        return m2Ready || completedSteps.includes('level-2');
       case 'level-4':
-        return ['3.1', '3.2'].every(u => completedUnits.includes(u));
+        return m3Ready || completedSteps.includes('level-3');
       case 'post-test':
       case 'evaluation':
-        return allTenUnitsDone || completedSteps.includes('post-test');
+        return m4Ready || completedSteps.includes('level-4') || completedSteps.includes('post-test');
       case 'completed':
         return completedSteps.includes('evaluation');
       default:
@@ -223,8 +220,8 @@ export function App() {
     }
   };
 
-  // เปลี่ยนด่าน / เมนู
-  const handleNavigateStep = (step: StepId | 'flow') => {
+  // เปลี่ยนด่าน / เมนู (รองรับการระบุ targetTab เพื่อเปิดตรงไปยังหน่วยที่เลือก)
+  const handleNavigateStep = (step: StepId | 'flow', targetTab?: string) => {
     setIsMobileLeftOpen(false);
     setIsMobileRightOpen(false);
     if (step === 'flow') {
@@ -235,10 +232,10 @@ export function App() {
     // ตรวจสอบ Prerequisite
     if (!isStepAccessible(step, progress)) {
       let requirementMsg = 'กรุณาทำด่านก่อนหน้าให้สำเร็จก่อนครับ';
-      if (step === 'level-2') requirementMsg = '🔒 กรุณาทำกิจกรรมใน Module 1 ให้ครบทั้ง 3 หน่วย (1.1, 1.2, 1.3) ก่อนเข้าสู่ Module 2';
-      else if (step === 'level-3') requirementMsg = '🔒 กรุณาทำกิจกรรมใน Module 2 ให้ครบทั้ง 3 หน่วย (2.1, 2.2, 2.3) ก่อนเข้าสู่ Module 3';
-      else if (step === 'level-4') requirementMsg = '🔒 กรุณาทำกิจกรรมใน Module 3 ให้ครบทั้ง 2 หน่วย (3.1, 3.2) ก่อนเข้าสู่ Module 4';
-      else if (step === 'evaluation') requirementMsg = '🔒 กรุณาทำกิจกรรมและแบบวัดประจำหน่วยให้ครบทั้ง 10 หน่วย (4 Modules) ก่อนทำแบบประเมินความพึงพอใจ';
+      if (step === 'level-2') requirementMsg = '🔒 กรุณาทำกิจกรรมใน Module 1 ให้ครบ 3 หน่วย (1.1–1.3) และทำแบบวัดหลังเรียน Module 1 ก่อนเข้าสู่ Module 2';
+      else if (step === 'level-3') requirementMsg = '🔒 กรุณาทำกิจกรรมใน Module 2 ให้ครบ 3 หน่วย (2.1–2.3) และทำแบบวัดหลังเรียน Module 2 ก่อนเข้าสู่ Module 3';
+      else if (step === 'level-4') requirementMsg = '🔒 กรุณาทำกิจกรรมใน Module 3 ให้ครบ 2 หน่วย (3.1–3.2) และทำแบบวัดหลังเรียน Module 3 ก่อนเข้าสู่ Module 4';
+      else if (step === 'evaluation') requirementMsg = '🔒 กรุณาทำครบทั้ง 10 หน่วย และทำแบบวัดหลังเรียนครบทั้ง 4 โมดูลก่อนทำแบบประเมินความพึงพอใจ';
       else if (step === 'completed') requirementMsg = '🔒 กรุณาทำแบบประเมินความพึงพอใจให้เสร็จสิ้นก่อนรับเกียรติบัตร';
 
       alert(requirementMsg);
@@ -246,7 +243,7 @@ export function App() {
     }
 
     ApiService.saveLocalProgress({ currentStep: step });
-    setJumpTarget(prev => ({ tab: undefined, key: prev.key }));
+    setJumpTarget(prev => ({ tab: targetTab, key: targetTab ? prev.key + 1 : prev.key }));
     setProgress(prev => ({ ...prev, currentStep: step }));
     setActiveView('step');
   };
@@ -309,6 +306,7 @@ export function App() {
             key={`${profile.id}-l1-${jumpTarget.key}`}
             adminUnlocked={effectiveAdminUnlocked}
             initialTab={jumpTarget.tab}
+            onProgressChange={nextProg => setProgress(nextProg)}
             onPassLevel={handleLevel1Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -320,6 +318,7 @@ export function App() {
             key={`${profile.id}-l2-${jumpTarget.key}`}
             adminUnlocked={effectiveAdminUnlocked}
             initialTab={jumpTarget.tab}
+            onProgressChange={nextProg => setProgress(nextProg)}
             onPassLevel={handleLevel2Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -331,6 +330,7 @@ export function App() {
             key={`${profile.id}-l3-${jumpTarget.key}`}
             adminUnlocked={effectiveAdminUnlocked}
             initialTab={jumpTarget.tab}
+            onProgressChange={nextProg => setProgress(nextProg)}
             onPassLevel={handleLevel3Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -342,6 +342,7 @@ export function App() {
             key={`${profile.id}-l4-${jumpTarget.key}`}
             adminUnlocked={effectiveAdminUnlocked}
             initialTab={jumpTarget.tab}
+            onProgressChange={nextProg => setProgress(nextProg)}
             onPassLevel={handleLevel4Complete}
             onBackToDashboard={() => setActiveView('flow')}
           />
@@ -529,7 +530,15 @@ export function App() {
             )}
 
             <div className="flex-1">
-              {renderCurrentStep()}
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center py-20 text-sm font-bold text-slate-500">
+                    กำลังโหลดบทเรียน...
+                  </div>
+                }
+              >
+                {renderCurrentStep()}
+              </Suspense>
             </div>
           </main>
 
@@ -538,7 +547,7 @@ export function App() {
             <RightSidebar
               profile={profile}
               progress={progress}
-              onSelectUnit={(step) => handleNavigateStep(step)}
+              onSelectUnit={(step, unitId) => handleNavigateStep(step, unitId)}
               onOpenSettings={() => setShowSettings(true)}
             />
           </div>
@@ -565,9 +574,9 @@ export function App() {
                   <RightSidebar
                     profile={profile}
                     progress={progress}
-                    onSelectUnit={(step) => {
+                    onSelectUnit={(step, unitId) => {
                       setIsMobileRightOpen(false);
-                      handleNavigateStep(step);
+                      handleNavigateStep(step, unitId);
                     }}
                     onOpenSettings={() => {
                       setIsMobileRightOpen(false);

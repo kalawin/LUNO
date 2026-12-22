@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { UserProfile, UnitSubmission } from '../types';
+import type { UserProfile, UserProgress, UnitSubmission } from '../types';
 import { ApiService } from '../services/api';
 import { UnifiedUnitInteractive } from './UnifiedUnitInteractive';
 import { ModuleSJTTestView } from './ModuleSJTTestView';
@@ -11,6 +11,7 @@ import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 
 interface Props {
   onPassLevel: () => void;
   onBackToDashboard?: () => void;
+  onProgressChange?: (nextProgress: UserProgress) => void;
   adminUnlocked?: boolean;
   initialTab?: string;
 }
@@ -21,6 +22,7 @@ const VALID_MOD3_TABS: Mod3Tab[] = ['pretest', '3.1', '3.2', 'posttest'];
 export const Level3Interactive: React.FC<Props> = ({
   onPassLevel,
   onBackToDashboard,
+  onProgressChange,
   adminUnlocked = false,
   initialTab
 }) => {
@@ -54,20 +56,23 @@ export const Level3Interactive: React.FC<Props> = ({
   });
 
   const handleUnitSubmit = (sub: UnitSubmission) => {
-    const updatedProg = ApiService.saveUnitSubmission(sub);
+    let updatedProg = ApiService.saveUnitSubmission(sub);
     setSubmissions(updatedProg.unitSubmissions || {});
 
     const completedUnits = updatedProg.completedUnits || [];
-    if (completedUnits.includes('3.1') && completedUnits.includes('3.2')) {
-      ApiService.completeStep('level-3', 'level-4');
+    if (completedUnits.includes('3.1') && completedUnits.includes('3.2') && sjtResult.postSubmitted) {
+      updatedProg = ApiService.completeStep('level-3', 'level-4');
     }
+    onProgressChange?.(updatedProg);
   };
 
   const handleSjtComplete = (nextRes: ModuleSJTStoredResult) => {
     setSjtResult(nextRes);
+    let updatedProg = ApiService.getLocalProgress();
     if (nextRes.postSubmitted && allUnitsDone) {
-      ApiService.completeStep('level-3', 'level-4');
+      updatedProg = ApiService.completeStep('level-3', 'level-4');
     }
+    onProgressChange?.(updatedProg);
   };
 
   const navItems: {
