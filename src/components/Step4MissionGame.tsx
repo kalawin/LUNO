@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   FileText
 } from 'lucide-react';
+import { showToast } from '../utils/uiFeedback';
 
 interface Step4MissionGameProps {
   fields: Step4Field[];
@@ -88,9 +89,18 @@ export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
 
   const hasSubKeys = hasSubKeysForField(formData, activeKey);
   const currentComposedValue = formData[activeKey] || '';
-  const showLegacyBox = Boolean(activeSpec && !hasSubKeys && currentComposedValue.trim().length > 0);
+  const showLegacyBox = Boolean(
+    activeSpec && !activeSpec.isSelectStage && !hasSubKeys && currentComposedValue.trim().length > 0
+  );
 
   const updateSubKey = (subKey: string, nextValue: string) => {
+    const wasDone = activeStage.done;
+    const previewNext = { ...formData, [subKey]: nextValue };
+    if (activeSpec) {
+      previewNext[activeKey] = composeStageText(activeSpec, previewNext, activeKey);
+    }
+    const nowDone = isStageDone(activeSpec, previewNext, activeKey);
+
     onUpdateFormData(prev => {
       const next = { ...prev, [subKey]: nextValue };
       if (activeSpec) {
@@ -98,6 +108,18 @@ export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
       }
       return next;
     });
+
+    if (!wasDone && nowDone) {
+      showToast(`⭐ ผ่านด่านที่ ${currentIdx + 1} (${activeSpec?.shortTitle || ''}) แล้ว!`, 'success', 2200);
+    }
+  };
+
+  const handleSelectOption = (optionValue: string) => {
+    const wasDone = activeStage.done;
+    onUpdateFormData(prev => ({ ...prev, [activeKey]: optionValue }));
+    if (!wasDone && optionValue.trim().length > 0) {
+      showToast(`⭐ เลือกกลุ่ม “${optionValue}” และผ่านด่านที่ ${currentIdx + 1} แล้ว!`, 'success', 2200);
+    }
   };
 
   const handleAddSet = () => {
@@ -346,7 +368,40 @@ export const Step4MissionGame: React.FC<Step4MissionGameProps> = ({
         )}
 
         {/* ช่องเติมของด่าน */}
-        {activeSpec ? (
+        {activeSpec?.isSelectStage && activeField.options ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {activeField.options.map(opt => {
+              const selected = currentComposedValue.trim() === opt;
+              const hint = activeSpec.selectOptionHints?.[opt];
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => handleSelectOption(opt)}
+                  className={`p-4 min-h-[64px] rounded-2xl border-2 text-left transition cursor-pointer flex items-start justify-between gap-3 ${
+                    selected
+                      ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-400/20 shadow-2xs'
+                      : 'bg-slate-50/70 border-slate-200 hover:border-teal-400 hover:bg-white'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="text-sm font-black text-slate-900">{opt}</div>
+                    {hint && (
+                      <div className="text-xs text-slate-600 leading-relaxed">{hint}</div>
+                    )}
+                  </div>
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 mt-0.5 ${
+                      selected ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-400'
+                    }`}
+                  >
+                    {selected ? '✓' : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : activeSpec ? (
           <div className="space-y-4">
             {/* Head fields */}
             {activeSpec.head && activeSpec.head.length > 0 && (

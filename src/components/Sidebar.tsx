@@ -1,5 +1,6 @@
 import React from 'react';
 import type { StepId, UserProgress } from '../types';
+import { showToast } from '../utils/uiFeedback';
 import { ApiService } from '../services/api';
 import {
   LayoutGrid,
@@ -95,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => {
               if (!isModulesUnlocked) {
-                alert('🔒 กรุณาทำแบบทดสอบก่อนเรียน (Pre-test) ให้เสร็จสิ้นก่อนเริ่ม 4 Modules');
+                showToast('🔒 กรุณาทำแบบทดสอบก่อนเรียน (Pre-test) ให้เสร็จสิ้นก่อนเริ่ม 4 Modules', 'warning');
                 return;
               }
               if (currentStep.startsWith('level-')) {
@@ -161,7 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => {
               if (!isPostTestDone) {
-                alert('🔒 แบบประเมินจะปลดล็อกเมื่อทำครบทั้ง 10 หน่วย และทำแบบวัดหลังเรียนครบทั้ง 4 โมดูลครับ');
+                showToast('🔒 แบบประเมินจะปลดล็อกเมื่อทำครบทั้ง 10 หน่วย และทำแบบวัดหลังเรียนครบทั้ง 4 โมดูลครับ', 'warning');
                 return;
               }
               onNavigate('evaluation');
@@ -197,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={() => {
               if (!isEvaluationDone) {
-                alert('🔒 เกียรติบัตรจะปลดล็อกหลังจากประเมินรูปแบบการวิจัยเสร็จสิ้น');
+                showToast('🔒 เกียรติบัตรจะปลดล็อกหลังจากประเมินรูปแบบการวิจัยเสร็จสิ้น', 'warning');
                 return;
               }
               onNavigate('completed');

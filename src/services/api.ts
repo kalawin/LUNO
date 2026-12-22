@@ -3,7 +3,7 @@ import { isAdminModeActive } from '../utils/adminMode';
 import { loadModuleSJTResult, type ModuleNumber } from '../data/moduleTestsData';
 
 // URL ของ Google Apps Script Web App ที่เชื่อมต่อกับ Google Sheet ใหม่ของ Luno
-const DEFAULT_GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxFx_OGc4YO8XFu-KVh0toM4Lse0pwcCttTeEXTwc3XbF11DljJ8NrbqHiDZxo3KxUM/exec"; 
+const DEFAULT_GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbxFx_OGc4YO8XFu-KVh0toM4Lse0pwcCttTeEXTwc3XbF11DljJ8NrbqHiDZxo3KxUM/exec";
 
 const STORAGE_KEYS = {
   USER_PROFILE: 'luno_user_profile',
@@ -68,10 +68,10 @@ export class ApiService {
       lastUpdated: new Date().toISOString()
     };
     localStorage.setItem(STORAGE_KEYS.USER_PROGRESS, JSON.stringify(updated));
-    
+
     // ซิงก์ขึ้น Cloud Google Sheet ในเบื้องหลัง
     this.syncProgressToCloud(updated);
-    
+
     return updated;
   }
 
@@ -80,24 +80,24 @@ export class ApiService {
     const current = this.getLocalProgress();
     const completedUnits = new Set(current.completedUnits || []);
     completedUnits.add(submission.unitId);
-    
+
     const unitSubmissions = {
       ...(current.unitSubmissions || {}),
       [submission.unitId]: submission
     };
-    
+
     const updated = this.saveLocalProgress({
       completedUnits: Array.from(completedUnits),
       unitSubmissions
     });
-    
+
     // ส่ง Telemetry สรุปผลงาน
     this.sendTelemetry({
       กิจกรรมล่าสุด: `ส่งผลงานหน่วย ${submission.unitId}`,
       คะแนนรูบริก: `${submission.totalScore}/10`,
       จำนวนหน่วยที่ผ่าน: completedUnits.size
     });
-    
+
     return updated;
   }
 
@@ -396,7 +396,7 @@ export class ApiService {
         resolve({ status: 'timeout' });
       }, 10000);
 
-      (window as any)[callbackName] = function(response: any) {
+      (window as any)[callbackName] = function (response: any) {
         clearTimeout(timer);
         cleanup();
         console.log(`[Luno GAS Sync] Action: ${params.action || 'saveProgress'} =>`, response);

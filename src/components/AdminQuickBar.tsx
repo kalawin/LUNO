@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { StepId } from '../types';
 import { ALL_UNITS_CATALOG, UNIT_STAGE_VIDEOS } from '../data/unitVideosRegistry';
 import { getAdminPreviewUrl } from '../utils/adminMode';
+import { copyTextWithFallback } from '../utils/uiFeedback';
 import {
   ShieldCheck,
   Unlock,
@@ -43,14 +44,13 @@ export const AdminQuickBar: React.FC<AdminQuickBarProps> = ({
   }, 0);
   const totalSlots = ALL_UNITS_CATALOG.length * 3;
 
-  const handleCopyReviewerLink = () => {
+  const handleCopyReviewerLink = async () => {
     const url = getAdminPreviewUrl();
-    navigator.clipboard?.writeText(url).then(() => {
+    const ok = await copyTextWithFallback(url, 'คัดลอกลิงก์โหมดผู้ดูแล / ผู้ทรงคุณวุฒิแล้ว');
+    if (ok) {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
-    }).catch(() => {
-      prompt('คัดลอกลิงก์โหมดผู้ดูแล / ผู้ทรงคุณวุฒิ:', url);
-    });
+    }
   };
 
   const handleQuickJumpChange = (val: string) => {

@@ -4,6 +4,7 @@ import { CURRICULUM_ELEMENTS } from '../data/curriculumData';
 import { RubricEvaluationTable } from './RubricEvaluationTable';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import { SoundService } from '../services/audio';
+import { showToast } from '../utils/uiFeedback';
 import { 
   ChevronRight, 
   ChevronLeft, 
@@ -83,7 +84,7 @@ export const ActivityFlowContainer: React.FC<Props> = ({
   const handleFinalSubmit = () => {
     if (!isPassed) {
       SoundService.playError();
-      alert('ชิ้นงานของท่านยังไม่ผ่านเกณฑ์ขั้นต่ำ 7/10 คะแนน (หรือยังมีข้อมูลที่ไม่สมบูรณ์/ซ้ำกัน) กรุณาอ่านคำแนะนำแล้วแก้ไขข้อมูลในขั้นที่ 4 ก่อนส่งงานครับ');
+      showToast('ชิ้นงานของท่านยังไม่ผ่านเกณฑ์ขั้นต่ำ 7/10 คะแนน (หรือยังมีข้อมูลที่ไม่สมบูรณ์/ซ้ำกัน) กรุณาอ่านคำแนะนำแล้วแก้ไขข้อมูลในขั้นที่ 4 ก่อนส่งงานครับ', 'warning');
       setCurrentStep(4);
       return;
     }

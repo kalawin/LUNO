@@ -15,6 +15,7 @@ import {
 import { EvaluatorEngine } from '../utils/evaluatorEngine';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
 import { SoundService } from '../services/audio';
+import { showToast } from '../utils/uiFeedback';
 import { VoiceNarratorButton } from './UnitRichMediaPanel';
 import {
   Clock,
@@ -309,37 +310,38 @@ export const Unit1_1Interactive: React.FC<Props> = ({
 
   const handleSaveStep4Draft = () => {
     if (!state.selectedScenarioCode) {
-      alert('กรุณาเลือกสถานการณ์ A, B หรือ C ในขั้น 4.1 ก่อนครับ');
+      showToast('กรุณาเลือกสถานการณ์ A, B หรือ C ในขั้น 4.1 ก่อนครับ', 'warning');
       return;
     }
     if (!state.goalFullText.trim()) {
-      alert('กรุณากรอกเป้าหมายในขั้น 4.2 ก่อนบันทึกร่างครับ');
+      showToast('กรุณากรอกเป้าหมายในขั้น 4.2 ก่อนบันทึกร่างครับ', 'warning');
       return;
     }
     if (!isAudienceFilled) {
-      alert('กรุณาระบุผู้รับสารหลักและผู้รับสารรองพร้อมสิ่งที่แต่ละกลุ่มต้องรู้ในขั้น 4.3 ครับ');
+      showToast('กรุณาระบุผู้รับสารหลักและผู้รับสารรองพร้อมสิ่งที่แต่ละกลุ่มต้องรู้ในขั้น 4.3 ครับ', 'warning');
       return;
     }
     if (!isMessageLinesValid) {
-      alert('กรุณาร่างข้อความหลักไม่เกิน 3 บรรทัด (1 ประโยคต่อ 1 บรรทัด) ในขั้น 4.4 ครับ');
+      showToast('กรุณาร่างข้อความหลักไม่เกิน 3 บรรทัด (1 ประโยคต่อ 1 บรรทัด) ในขั้น 4.4 ครับ', 'warning');
       return;
     }
     if (!isChannelsValid) {
-      alert('กรุณาเลือกการ์ดช่องทาง 2–3 ใบ และพิมพ์เหตุผลประกอบทุกช่องทางในขั้น 4.5 ครับ');
+      showToast('กรุณาเลือกการ์ดช่องทาง 2–3 ใบ และพิมพ์เหตุผลประกอบทุกช่องทางในขั้น 4.5 ครับ', 'warning');
       return;
     }
     updateState({ draftSavedAt: new Date().toISOString() });
     SoundService.playSuccess();
+    showToast('บันทึกร่างแผนสื่อสารและเปิดการ์ดเหตุการณ์แทรกแล้ว', 'success');
   };
 
   const handleLockAndSubmitWork = () => {
     if (!state.selectedScenarioCode) {
-      alert('กรุณาเลือกสถานการณ์ A, B หรือ C และกรอกแผนในขั้นที่ 4 ให้ครบก่อนส่งงานครับ');
+      showToast('กรุณาเลือกสถานการณ์ A, B หรือ C และกรอกแผนในขั้นที่ 4 ให้ครบก่อนส่งงานครับ', 'warning');
       updateState({ currentStage: 'step4' });
       return;
     }
     if (!isGoalFilled || !isAudienceFilled || !isMessageLinesValid || !isChannelsValid || !isInjectedReplyValid) {
-      alert('ยังมีข้อมูลในขั้นที่ 4 ไม่ครบตามรูปแบบ กรุณาตรวจสอบเป้าหมาย ผู้รับสาร ข้อความ ช่องทาง และคำตอบเหตุการณ์แทรกก่อนส่งงานครับ');
+      showToast('ยังมีข้อมูลในขั้นที่ 4 ไม่ครบตามรูปแบบ กรุณาตรวจสอบเป้าหมาย ผู้รับสาร ข้อความ ช่องทาง และคำตอบเหตุการณ์แทรกก่อนส่งงานครับ', 'warning');
       updateState({ currentStage: 'step4' });
       return;
     }
@@ -1503,7 +1505,7 @@ export const Unit1_1Interactive: React.FC<Props> = ({
                           });
                         } else {
                           if (state.selectedChannels.length >= 3) {
-                            alert('เลือกได้ไม่เกิน 3 ช่องทางครับ');
+                            showToast('เลือกได้ไม่เกิน 3 ช่องทางครับ', 'warning');
                             return;
                           }
                           updateState({

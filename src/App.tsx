@@ -8,6 +8,8 @@ import { CurriculumModal } from './components/CurriculumModal';
 import { Sidebar } from './components/Sidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { AdminQuickBar } from './components/AdminQuickBar';
+import { UiFeedbackHost } from './components/UiFeedbackHost';
+import { confirmDialog, showToast } from './utils/uiFeedback';
 import {
   detectAndEnableAdminFromUrl,
   enableAdminMode,
@@ -93,8 +95,15 @@ export function App() {
   };
 
   // ออกจากระบบ
-  const handleLogout = () => {
-    if (confirm('ท่านต้องการออกจากระบบใช่หรือไม่? ข้อมูลการเรียนในเครื่องจะถูกรีเซ็ตสำหรับผู้ใช้งานคนถัดไป')) {
+  const handleLogout = async () => {
+    const ok = await confirmDialog({
+      title: 'ยืนยันการออกจากระบบ',
+      message: 'ท่านต้องการออกจากระบบใช่หรือไม่? ข้อมูลการเรียนในเครื่องจะถูกรีเซ็ตสำหรับผู้ใช้งานคนถัดไป',
+      confirmText: 'ออกจากระบบ',
+      cancelText: 'ยกเลิก',
+      danger: true
+    });
+    if (ok) {
       disableAdminMode();
       setAdminMode(false);
       ApiService.clearSession();
@@ -108,12 +117,20 @@ export function App() {
       });
       setIsMobileLeftOpen(false);
       setIsMobileRightOpen(false);
+      showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
     }
   };
 
   // รีเซ็ตข้อมูลทั้งหมด
-  const handleResetProgress = () => {
-    if (confirm('ยืนยันการรีเซ็ตข้อมูลหรือไม่? คะแนน ความก้าวหน้า และผลงานจะถูกล้างเพื่อเริ่มต้นใหม่')) {
+  const handleResetProgress = async () => {
+    const ok = await confirmDialog({
+      title: 'ยืนยันการรีเซ็ตข้อมูลความก้าวหน้า',
+      message: 'คะแนน ความก้าวหน้า และผลงานทั้งหมดในเครื่องนี้จะถูกล้างเพื่อเริ่มต้นใหม่ ต้องการดำเนินการต่อหรือไม่?',
+      confirmText: 'รีเซ็ตข้อมูล',
+      cancelText: 'ยกเลิก',
+      danger: true
+    });
+    if (ok) {
       disableAdminMode();
       setAdminMode(false);
       ApiService.clearSession();
@@ -129,6 +146,7 @@ export function App() {
       setActiveView('flow');
       setIsMobileLeftOpen(false);
       setIsMobileRightOpen(false);
+      showToast('รีเซ็ตข้อมูลความก้าวหน้าเรียบร้อยแล้ว', 'success');
     }
   };
 
@@ -238,7 +256,7 @@ export function App() {
       else if (step === 'evaluation') requirementMsg = '🔒 กรุณาทำครบทั้ง 10 หน่วย และทำแบบวัดหลังเรียนครบทั้ง 4 โมดูลก่อนทำแบบประเมินความพึงพอใจ';
       else if (step === 'completed') requirementMsg = '🔒 กรุณาทำแบบประเมินความพึงพอใจให้เสร็จสิ้นก่อนรับเกียรติบัตร';
 
-      alert(requirementMsg);
+      showToast(requirementMsg, 'warning');
       return;
     }
 
@@ -271,6 +289,7 @@ export function App() {
           isAdminMode={adminMode}
           onEnterAdminMode={handleEnterAdminMode}
         />
+        <UiFeedbackHost />
       </div>
     );
   }
@@ -607,6 +626,7 @@ export function App() {
         isAdminMode={adminMode}
         onEnterAdminMode={handleEnterAdminMode}
       />
+      <UiFeedbackHost />
     </div>
   );
 }

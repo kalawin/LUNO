@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ApiService } from '../services/api';
 import { verifyAdminPasscode } from '../utils/adminMode';
+import { promptPasscodeDialog, showToast } from '../utils/uiFeedback';
 import { Database, X, CheckCircle2, ExternalLink, ShieldCheck } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -30,10 +31,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleReset = () => {
-    if (confirm('คำเตือน: ท่านต้องการรีเซ็ตข้อมูลความก้าวหน้าและเริ่มทำด่านที่ 1 ใหม่ใช่หรือไม่?')) {
-      onResetProgress();
-      onClose();
-    }
+    onClose();
+    onResetProgress();
   };
 
   return (
@@ -102,13 +101,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  const code = prompt('🔐 กรอกรหัสผ่านผู้ดูแลระบบ:');
+                onClick={async () => {
+                  const code = await promptPasscodeDialog({
+                    title: 'ปลดล็อกโหมดผู้ดูแลระบบ',
+                    message: 'กรอกรหัสผ่านสำหรับผู้ดูแลระบบหรือผู้ทรงคุณวุฒิ',
+                    placeholder: 'รหัสผ่านผู้ดูแลระบบ',
+                    confirmText: 'ปลดล็อก'
+                  });
                   if (code && verifyAdminPasscode(code)) {
                     onEnterAdminMode();
                     onClose();
+                    showToast('เปิดโหมดผู้ดูแลระบบเรียบร้อยแล้ว', 'success');
                   } else if (code !== null) {
-                    alert('รหัสผ่านไม่ถูกต้อง');
+                    showToast('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง', 'error');
                   }
                 }}
                 className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold cursor-pointer"

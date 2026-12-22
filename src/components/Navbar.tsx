@@ -3,6 +3,7 @@ import type { UserProfile, UserProgress, StepId } from '../types';
 import { RotateCcw, Lock, CheckCircle2, TrendingUp, Settings, User, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CurriculumModal } from './CurriculumModal';
+import { showToast } from '../utils/uiFeedback';
 
 interface NavbarProps {
   profile: UserProfile | null;
@@ -59,7 +60,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleTabClick = (tabId: StepId) => {
     if (!isUnlocked(tabId)) {
-      alert('ด่านนี้ยังถูกล็อกอยู่ กรุณาทำกิจกรรมในด่านก่อนหน้าให้สำเร็จเพื่อปลดล็อก');
+      showToast('ด่านนี้ยังถูกล็อกอยู่ กรุณาทำกิจกรรมในด่านก่อนหน้าให้สำเร็จเพื่อปลดล็อก', 'warning');
       return;
     }
     if (onNavigateStep) {

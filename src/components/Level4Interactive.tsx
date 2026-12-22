@@ -6,6 +6,7 @@ import { ModuleSJTTestView } from './ModuleSJTTestView';
 import { UNIT_4_1_BLUEPRINT, UNIT_4_2_BLUEPRINT } from '../data/unit4_1_to_4_2Data';
 import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../data/moduleTestsData';
 import { CurriculumModal } from './CurriculumModal';
+import { showToast } from '../utils/uiFeedback';
 import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 'lucide-react';
 
 interface Props {
@@ -159,7 +160,7 @@ export const Level4Interactive: React.FC<Props> = ({
                 type="button"
                 onClick={() => {
                   if (item.locked) {
-                    alert(`🔒 ${item.lockMsg}`);
+                    showToast(`🔒 ${item.lockMsg}`, 'warning');
                     return;
                   }
                   setActiveTab(item.id);

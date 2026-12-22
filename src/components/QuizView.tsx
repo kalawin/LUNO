@@ -3,6 +3,7 @@ import { PRE_TEST_QUESTIONS, POST_TEST_QUESTIONS } from '../data/courseData';
 import { CheckCircle2, ChevronRight, ChevronLeft, Send, Sparkles, Check, ArrowRight, Award } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SoundService } from '../services/audio';
+import { showToast } from '../utils/uiFeedback';
 
 interface QuizViewProps {
   quizType: 'pre' | 'post';
@@ -46,7 +47,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ quizType, onComplete, onBack
     if (answeredCount < totalQuestions) {
       const firstUnansweredIdx = questions.findIndex(q => answers[q.id] === undefined);
       SoundService.playError();
-      alert(`ท่านตอบไปแล้ว ${answeredCount} จาก ${totalQuestions} ข้อ กรุณาตอบให้ครบทุกข้อก่อนส่งแบบทดสอบครับ (ระบบจะพาท่านไปยังข้อที่ยังไม่ได้ตอบ)`);
+      showToast(`ท่านตอบไปแล้ว ${answeredCount} จาก ${totalQuestions} ข้อ กรุณาตอบให้ครบทุกข้อก่อนส่งแบบทดสอบครับ (ระบบจะพาท่านไปยังข้อที่ยังไม่ได้ตอบ)`, 'warning');
       if (firstUnansweredIdx !== -1) {
         setCurrentIndex(firstUnansweredIdx);
       }

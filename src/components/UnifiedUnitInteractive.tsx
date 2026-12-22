@@ -36,6 +36,7 @@ import { Module3Step4Game } from './Module3Step4Game';
 import { Module4Unit41Game } from './Module4Unit41Game';
 import { Module4Unit42Game } from './Module4Unit42Game';
 import { ArtifactPdfModal } from './ArtifactPdfModal';
+import { copyTextWithFallback } from '../utils/uiFeedback';
 import {
   InteractiveUnitVideoCard,
   VoiceNarratorButton,
@@ -204,16 +205,12 @@ export const UnifiedUnitInteractive: React.FC<UnifiedUnitInteractiveProps> = ({
     return `${blueprint.title}\n${'='.repeat(40)}\n\n${sections.join('\n\n')}`;
   }, [blueprint.title, blueprint.step4.fields, cleanFormData, state.injectedReply]);
 
-  const handleCopyAllWork = () => {
-    navigator.clipboard
-      ?.writeText(fullWorkCopyText)
-      .then(() => {
-        setCopiedAllWork(true);
-        setTimeout(() => setCopiedAllWork(false), 2000);
-      })
-      .catch(() => {
-        prompt('คัดลอกข้อความชิ้นงานทั้งหมด:', fullWorkCopyText);
-      });
+  const handleCopyAllWork = async () => {
+    const ok = await copyTextWithFallback(fullWorkCopyText, 'คัดลอกข้อความชิ้นงานทั้งหมดเรียบร้อยแล้ว');
+    if (ok) {
+      setCopiedAllWork(true);
+      setTimeout(() => setCopiedAllWork(false), 2000);
+    }
   };
 
   useEffect(() => {

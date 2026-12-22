@@ -10,6 +10,7 @@ import {
 } from '../data/unit2_1_to_2_3Data';
 import { loadModuleSJTResult, type ModuleSJTStoredResult } from '../data/moduleTestsData';
 import { CurriculumModal } from './CurriculumModal';
+import { showToast } from '../utils/uiFeedback';
 import { CheckCircle2, BookOpen, ArrowRight, Lock, ClipboardCheck, Award } from 'lucide-react';
 
 interface Props {
@@ -169,7 +170,7 @@ export const Level2Interactive: React.FC<Props> = ({
                 type="button"
                 onClick={() => {
                   if (item.locked) {
-                    alert(`🔒 ${item.lockMsg}`);
+                    showToast(`🔒 ${item.lockMsg}`, 'warning');
                     return;
                   }
                   setActiveTab(item.id);

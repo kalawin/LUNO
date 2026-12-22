@@ -6,6 +6,7 @@ import { SoundService } from '../services/audio';
 import { ApiService } from '../services/api';
 import { CurriculumModal } from './CurriculumModal';
 import { verifyAdminPasscode } from '../utils/adminMode';
+import { promptPasscodeDialog, showToast } from '../utils/uiFeedback';
 
 interface LoginScreenProps {
   onLogin: (profile: UserProfile) => void;
@@ -20,16 +21,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onEnterAdminM
   const [showCurriculumModal, setShowCurriculumModal] = useState(false);
   const [secretTapCount, setSecretTapCount] = useState(0);
 
-  const handleSecretBadgeTap = () => {
+  const handleSecretBadgeTap = async () => {
     if (!onEnterAdminMode) return;
     const next = secretTapCount + 1;
     if (next >= 5) {
       setSecretTapCount(0);
-      const code = prompt('🔐 กรอกรหัสผ่านผู้ดูแลระบบ / ผู้ตรวจสอบหลักสูตร:');
+      const code = await promptPasscodeDialog({
+        title: 'โหมดผู้ดูแลระบบ / ผู้ตรวจสอบหลักสูตร',
+        message: 'กรอกรหัสผ่านเพื่อเข้าสู่โหมดตรวจสอบทุกหน่วยโดยไม่ส่งข้อมูลเข้า Google Sheet',
+        placeholder: 'รหัสผ่านผู้ดูแลระบบ',
+        confirmText: 'ปลดล็อก'
+      });
       if (code && verifyAdminPasscode(code)) {
         onEnterAdminMode();
+        showToast('เข้าสู่โหมดผู้ดูแลระบบเรียบร้อยแล้ว', 'success');
       } else if (code !== null) {
-        alert('รหัสผ่านไม่ถูกต้อง');
+        showToast('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง', 'error');
       }
     } else {
       setSecretTapCount(next);
