@@ -25,11 +25,12 @@ export function printElementById(
 
   const iframe = document.createElement('iframe');
   iframe.id = 'luno-print-iframe';
+  // กำหนดความกว้างจริงตามกระดาษ A4 (วางไว้นอกจอ) เพื่อให้ Tailwind responsive grid และความสูงวัดได้ตรงตามหน้ากระดาษจริง
   iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.left = '-10000px';
+  iframe.style.top = '0';
+  iframe.style.width = orientation === 'landscape' ? '297mm' : '210mm';
+  iframe.style.height = orientation === 'landscape' ? '210mm' : '297mm';
   iframe.style.border = '0';
   iframe.style.visibility = 'hidden';
   document.body.appendChild(iframe);
@@ -45,7 +46,7 @@ export function printElementById(
   const stylesHtml = styleNodes.map(node => node.outerHTML).join('\n');
 
   const printTitle = documentTitle || document.title || 'LUNO_Document';
-  const pageMargin = orientation === 'landscape' ? '5mm' : '10mm 12mm';
+  const pageMargin = orientation === 'landscape' ? '5mm' : '8mm 10mm';
 
   iframeDoc.open();
   iframeDoc.write(`
@@ -83,12 +84,12 @@ export function printElementById(
             visibility: visible !important;
           }
           #printable-artifact {
-            position: static !important;
-            width: 100% !important;
-            max-width: 186mm !important;
-            min-height: 273mm !important;
+            position: relative !important;
+            width: 190mm !important;
+            max-width: 190mm !important;
+            min-height: 278mm !important;
             margin: 0 auto !important;
-            padding: 6mm 8mm !important;
+            padding: 3mm 4mm !important;
             box-sizing: border-box !important;
             box-shadow: none !important;
             border: none !important;
@@ -96,6 +97,31 @@ export function printElementById(
             display: flex !important;
             flex-direction: column !important;
             justify-content: space-between !important;
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+          }
+          #printable-artifact .art-meta-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 3mm !important;
+          }
+          #printable-artifact .art-fields-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 2.2mm !important;
+          }
+          #printable-artifact .art-sig-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10mm !important;
+          }
+          #printable-artifact .art-field-val {
+            font-size: 9.5pt !important;
+            line-height: 1.42 !important;
+          }
+          #printable-artifact .art-field-label {
+            font-size: 9pt !important;
+            line-height: 1.3 !important;
           }
           #certificate-printable {
             position: relative !important;
@@ -216,12 +242,48 @@ export function printElementById(
   `);
   iframeDoc.close();
 
+  // ปรับขนาดเอกสารใบงาน (#printable-artifact) อัตโนมัติให้พอดี 1 หน้า A4 แนวตั้งเต็มความกว้างเสมอ (ไม่ล้นไปหน้า 2)
+  const autoFitPortraitArtifactToOnePage = () => {
+    if (orientation !== 'portrait' || elementId !== 'printable-artifact') return;
+    const artifactEl = iframeDoc.getElementById('printable-artifact') as HTMLElement | null;
+    if (!artifactEl) return;
+
+    // พื้นที่พิมพ์จริงของ A4 แนวตั้ง (297mm - ขอบบน/ล่าง 16mm = 281mm -> เผื่อปลอดภัย 276mm ≈ 1043px ที่ 96 DPI)
+    artifactEl.style.setProperty('min-height', 'auto', 'important');
+    const maxPrintableHeightPx = 1030;
+    const naturalHeightPx = artifactEl.scrollHeight;
+
+    if (naturalHeightPx > maxPrintableHeightPx) {
+      // คำนวณสัดส่วนย่อแบบ 2 รอบ พร้อมขยายความกว้างเชิงตรรกะให้เต็มหน้ากระดาษ 190mm หลังย่อ (ตัวหนังสือคมชัดและชิดขอบสมมาตร)
+      let scale = Math.max(0.58, 1018 / naturalHeightPx);
+      artifactEl.style.setProperty('width', `${(190 / scale).toFixed(1)}mm`, 'important');
+      artifactEl.style.setProperty('max-width', 'none', 'important');
+
+      const remeasuredHeightPx = artifactEl.scrollHeight;
+      scale = Math.min(1, Math.max(0.56, 1018 / remeasuredHeightPx));
+      artifactEl.style.setProperty('width', `${(190 / scale).toFixed(1)}mm`, 'important');
+      (artifactEl.style as unknown as Record<string, string>).zoom = String(scale);
+
+      // ตรวจซ้ำรอบสุดท้ายให้มั่นใจว่าความสูงหลัง zoom ไม่เกิน 1 หน้าแน่นอน
+      const finalScaledHeight = artifactEl.scrollHeight * scale;
+      if (finalScaledHeight > maxPrintableHeightPx) {
+        const tightScale = Math.max(0.54, scale * (1015 / finalScaledHeight));
+        artifactEl.style.setProperty('width', `${(190 / tightScale).toFixed(1)}mm`, 'important');
+        (artifactEl.style as unknown as Record<string, string>).zoom = String(tightScale);
+      }
+    } else {
+      artifactEl.style.setProperty('min-height', '276mm', 'important');
+      artifactEl.style.setProperty('max-height', '279mm', 'important');
+    }
+  };
+
   // รอให้รูปภาพทั้งหมดและฟอนต์โหลดครบก่อนสั่งพิมพ์ (พร้อม timeout ป้องกันค้าง 3 วินาที)
   const triggerPrint = (() => {
     let fired = false;
     return () => {
       if (fired) return;
       fired = true;
+      autoFitPortraitArtifactToOnePage();
       try {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
