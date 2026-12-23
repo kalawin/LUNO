@@ -91,11 +91,14 @@ export class ApiService {
       unitSubmissions
     });
 
-    // ส่ง Telemetry สรุปผลงาน
+    // ส่ง Telemetry สรุปผลงานและเช็กลิสต์รายหน่วยเข้า data1
+    const completedArr = Array.from(completedUnits);
+    const modStatuses = this.getModuleStatusesPayload(completedArr);
     this.sendTelemetry({
       กิจกรรมล่าสุด: `ส่งผลงานหน่วย ${submission.unitId}`,
-      คะแนนรูบริก: `${submission.totalScore}/10`,
-      จำนวนหน่วยที่ผ่าน: completedUnits.size
+      [`หน่วย${submission.unitId}(/10)`]: submission.totalScore,
+      'จำนวนหน่วยที่ผ่าน(/10)': completedUnits.size,
+      ...modStatuses
     });
 
     return updated;
@@ -205,6 +208,41 @@ export class ApiService {
     return { preTotal, postTotal, postSubmittedByModule };
   }
 
+  // คำนวณสถานะ 4 โมดูลและคะแนน SJT รายโมดูลสำหรับส่งเข้า Google Sheet (data1)
+  private static getModuleStatusesPayload(completedUnits: string[], userKey?: string): Record<string, string> {
+    const profile = this.getLocalProfile();
+    const resolvedKey = userKey || profile?.id || profile?.name || 'guest';
+    const moduleUnits: Record<ModuleNumber, string[]> = {
+      1: ['1.1', '1.2', '1.3'],
+      2: ['2.1', '2.2', '2.3'],
+      3: ['3.1', '3.2'],
+      4: ['4.1', '4.2']
+    };
+
+    const payload: Record<string, string> = {};
+    ([1, 2, 3, 4] as ModuleNumber[]).forEach(m => {
+      const sjt = loadModuleSJTResult(resolvedKey, m);
+      const units = moduleUnits[m];
+      const allUnitsDone = units.every(u => completedUnits.includes(u));
+      const anyStarted = sjt.preSubmitted || units.some(u => completedUnits.includes(u));
+      payload[`สถานะโมดูล${m}`] =
+        allUnitsDone && sjt.postSubmitted ? 'ผ่านสมบูรณ์' : anyStarted ? 'กำลังเรียน' : 'รอเริ่ม';
+    });
+    return payload;
+  }
+
+  private static getModuleSJTScoresPayload(userKey?: string): Record<string, number | string> {
+    const profile = this.getLocalProfile();
+    const resolvedKey = userKey || profile?.id || profile?.name || 'guest';
+    const payload: Record<string, number | string> = {};
+    ([1, 2, 3, 4] as ModuleNumber[]).forEach(m => {
+      const sjt = loadModuleSJTResult(resolvedKey, m);
+      if (sjt.preSubmitted) payload[`M${m}_ก่อนเรียน(/6)`] = sjt.preScore;
+      if (sjt.postSubmitted) payload[`M${m}_หลังเรียน(/6)`] = sjt.postScore;
+    });
+    return payload;
+  }
+
   // ส่งคะแนนแบบวัดก่อน–หลังเรียนประจำโมดูล (SJT 6 ข้อ × 4 โมดูล = 24 คะแนน) ขึ้น Google Sheets
   static async submitModuleSJTScore(params: {
     moduleNumber: ModuleNumber;
@@ -218,6 +256,7 @@ export class ApiService {
   }): Promise<void> {
     const profile = this.getLocalProfile();
     const agg = this.getAggregatedModuleSJTScores(params.userKey);
+    const currentProg = this.getLocalProgress();
 
     this.saveLocalProgress({
       preTestScore: agg.preTotal,
@@ -226,18 +265,18 @@ export class ApiService {
 
     const formLabel = params.formCode === 'A' ? 'ก' : 'ข';
     const modeThai = params.mode === 'pre' ? 'ก่อนเรียน (Pre-test)' : 'หลังเรียน (Post-test)';
-    const modDiff = params.mode === 'post' ? params.score - params.preScoreForModule : null;
+    const anyPostSubmitted = Object.values(agg.postSubmittedByModule).some(Boolean);
+    const sjtCols = this.getModuleSJTScoresPayload(params.userKey);
+    const modStatuses = this.getModuleStatusesPayload(currentProg.completedUnits || [], params.userKey);
 
     await this.sendTelemetry({
       กิจกรรมล่าสุด: `ส่งแบบวัด${modeThai} โมดูล ${params.moduleNumber} (ฉบับ ${formLabel})`,
-      โมดูล: `Module ${params.moduleNumber}`,
-      คะแนนโมดูลนี้: `${params.score}/${params.totalQuestions}`,
-      คะแนนก่อนเรียน: agg.preTotal,
-      คะแนนหลังเรียน: agg.postTotal,
-      อัตราพัฒนาการ:
-        modDiff !== null
-          ? `โมดูล ${params.moduleNumber}: ${modDiff >= 0 ? '+' : ''}${modDiff} | รวม: ${agg.postTotal - agg.preTotal >= 0 ? '+' : ''}${agg.postTotal - agg.preTotal}`
-          : '-'
+      ...sjtCols,
+      'คะแนนก่อนเรียนรวม(/24)': agg.preTotal,
+      'คะแนนหลังเรียนรวม(/24)': anyPostSubmitted ? agg.postTotal : '',
+      อัตราพัฒนาการ: anyPostSubmitted ? agg.postTotal - agg.preTotal : '',
+      'จำนวนหน่วยที่ผ่าน(/10)': (currentProg.completedUnits || []).length,
+      ...modStatuses
     });
 
     const gasUrl = this.getGasUrl();
@@ -264,9 +303,8 @@ export class ApiService {
       this.saveLocalProgress({ preTestScore: score, preTestAnswers: answers });
       await this.sendTelemetry({
         กิจกรรมล่าสุด: "ส่งแบบทดสอบก่อนเรียน (Pre-test)",
-        คะแนนก่อนเรียน: score,
-        คะแนนหลังเรียน: "-",
-        สถานะด่าน1: "ปลดล็อกแล้ว"
+        'คะแนนก่อนเรียนรวม(/24)': score,
+        สถานะโมดูล1: "กำลังเรียน"
       });
     } else {
       const current = this.getLocalProgress();
@@ -275,9 +313,9 @@ export class ApiService {
       this.saveLocalProgress({ postTestScore: score, postTestAnswers: answers });
       await this.sendTelemetry({
         กิจกรรมล่าสุด: "ส่งแบบทดสอบหลังเรียน (Post-test)",
-        คะแนนก่อนเรียน: preScore,
-        คะแนนหลังเรียน: score,
-        อัตราพัฒนาการ: `${diff >= 0 ? '+' : ''}${diff}`
+        'คะแนนก่อนเรียนรวม(/24)': preScore,
+        'คะแนนหลังเรียนรวม(/24)': score,
+        อัตราพัฒนาการ: diff
       });
     }
 
@@ -328,16 +366,23 @@ export class ApiService {
       }
     });
 
+    const sjtCols = this.getModuleSJTScoresPayload(profile.id || profile.name);
     await this.sendTelemetry({
       กิจกรรมล่าสุด: "สำเร็จโปรแกรม Luno สมบูรณ์",
-      คะแนนก่อนเรียน: finalPre,
-      คะแนนหลังเรียน: finalPost,
-      อัตราพัฒนาการ: `${finalDiff >= 0 ? '+' : ''}${finalDiff}`,
-      สถานะด่าน1: "ผ่านสมบูรณ์",
-      สถานะด่าน2: "ผ่านสมบูรณ์",
-      สถานะด่าน3: "ผ่านสมบูรณ์",
-      สถานะด่าน4: "ผ่านสมบูรณ์",
-      ความพึงพอใจเฉลี่ย: totalAvg,
+      ...sjtCols,
+      'คะแนนก่อนเรียนรวม(/24)': finalPre,
+      'คะแนนหลังเรียนรวม(/24)': finalPost,
+      อัตราพัฒนาการ: finalDiff,
+      'จำนวนหน่วยที่ผ่าน(/10)': (current.completedUnits || []).length,
+      สถานะโมดูล1: "ผ่านสมบูรณ์",
+      สถานะโมดูล2: "ผ่านสมบูรณ์",
+      สถานะโมดูล3: "ผ่านสมบูรณ์",
+      สถานะโมดูล4: "ผ่านสมบูรณ์",
+      ประเมิน_ความเหมาะสม: Number(averages.propriety.toFixed(2)),
+      ประเมิน_ความเป็นไปได้: Number(averages.feasibility.toFixed(2)),
+      ประเมิน_ความเป็นประโยชน์: Number(averages.utility.toFixed(2)),
+      ความพึงพอใจเฉลี่ย: Number(totalAvg),
+      ข้อเสนอแนะ: comments?.trim() || '-',
       รหัสเกียรติบัตร: certCode
     });
 

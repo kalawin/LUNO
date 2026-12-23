@@ -76,19 +76,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onEnterAdminM
     const initialProg = ApiService.getLocalProgress();
     await ApiService.syncProgressToCloud(initialProg);
 
-    // บันทึก Telemetry การลงทะเบียนเข้าชีท data1
+    // บันทึก Telemetry การลงทะเบียนเข้าชีท data1 (ตรงหัวคอลัมน์ 38 ช่องล่าสุด)
     await ApiService.sendTelemetry({
       user_id: newProfile.id,
       ชื่อ: newProfile.firstname,
       นามสกุล: newProfile.lastname,
       โรงเรียน: newProfile.school,
       กิจกรรมล่าสุด: "ลงทะเบียนผู้บริหารสถานศึกษา",
-      คะแนนก่อนเรียน: "-",
-      คะแนนหลังเรียน: "-",
-      สถานะด่าน1: "รอเริ่ม",
-      สถานะด่าน2: "รอเริ่ม",
-      สถานะด่าน3: "รอเริ่ม",
-      สถานะด่าน4: "รอเริ่ม"
+      'คะแนนก่อนเรียนรวม(/24)': 0,
+      'คะแนนหลังเรียนรวม(/24)': 0,
+      อัตราพัฒนาการ: 0,
+      'จำนวนหน่วยที่ผ่าน(/10)': 0,
+      สถานะโมดูล1: "รอเริ่ม",
+      สถานะโมดูล2: "รอเริ่ม",
+      สถานะโมดูล3: "รอเริ่ม",
+      สถานะโมดูล4: "รอเริ่ม"
     });
 
     onLogin(newProfile);
